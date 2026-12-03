@@ -45,6 +45,17 @@
     --doll-hand: "Comic Sans MS", "Trebuchet MS", cursive;
     --menu-enter-from: translateY(-8px) scale(0.985);
     --menu-enter-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    /* Shared motion. Every tap, fade and open uses these so the whole site
+       moves the same way. Approved effects (note peel, fairy trail, card pop,
+       entry bubbles, icon-row collapse) keep their own hand-tuned timing. */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);   /* settle: arriving, opening */
+    --ease-pop: cubic-bezier(0.2, 0.9, 0.3, 1.22); /* soft overshoot: hearts, pins, reactions */
+    --t-press: 0.18s;  /* taps, hovers, small lifts */
+    --t-fade: 0.22s;   /* colour, background, shadow, small fades */
+    --t-open: 0.42s;   /* menus, panels, pickers opening */
+    /* One footer rhythm, including the four pixels each open surface reserves. */
+    --footer-gap: 6px;
+    --footer-pill-height: 30px;
 }
 
 /* Registered numeric edge strengths can cross-fade without introducing a
@@ -117,40 +128,6 @@ body {
     overflow: hidden;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
-}
-
-/* Safari can extend solid fixed backgrounds into its native controls.
-   Keep guides at the document root, outside animated/transformed panels.
-   The existing image backdrop still owns the rest of the page. */
-@media (hover: none) and (pointer: coarse) {
-    html {
-        --edge-top-background: #fff7fb;
-        --edge-bottom-background: #fcf1f7;
-        background-color: var(--edge-top-background);
-    }
-
-    body { background-color: var(--edge-bottom-background); }
-
-    .safari-edge::after {
-        content: "";
-        position: fixed;
-        left: 0;
-        right: 0;
-        pointer-events: none;
-        z-index: 0;
-    }
-
-    .safari-edge-top::after {
-        top: 0;
-        height: max(12px, env(safe-area-inset-top));
-        background: var(--edge-top-background);
-    }
-
-    .safari-edge-bottom::after {
-        bottom: 0;
-        height: max(12px, env(safe-area-inset-bottom));
-        background: var(--edge-bottom-background);
-    }
 }
 
 button,
@@ -1083,7 +1060,7 @@ button {
     color: rgba(101, 91, 96, 0.8);
     font-weight: bold;
     cursor: pointer;
-    transition: all 0.3s;
+    transition: transform var(--t-press) var(--ease-out), color var(--t-fade) ease, box-shadow var(--t-fade) ease;
     box-shadow: var(--glass-pink-shadow-small);
     display: flex;
     align-items: center;
@@ -1112,7 +1089,7 @@ button {
     -moz-appearance: none;
     appearance: none;
     outline: none;
-    transition: all 0.3s;
+    transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-fade) ease;
     box-shadow: var(--glass-pink-shadow-small);
     flex-shrink: 0;
 }
@@ -1132,7 +1109,7 @@ button {
     cursor: pointer;
     border: 2px solid white;
     box-shadow: 0 2px 5px rgba(255, 145, 198, 0.28);
-    transition: transform 0.2s ease;
+    transition: transform var(--t-press) var(--ease-out);
 }
 
 #brush-size::-webkit-slider-thumb:hover,
@@ -1173,7 +1150,7 @@ button {
     -moz-appearance: none;
     appearance: none;
     box-shadow: var(--glass-pink-shadow-small);
-    transition: all 0.3s;
+    transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-fade) ease;
     flex-shrink: 0;
 }
 
@@ -1210,7 +1187,7 @@ button {
     color: white;
     font-weight: bold;
     cursor: pointer;
-    transition: all 0.3s;
+    transition: transform var(--t-press) var(--ease-out), opacity var(--t-fade) ease, box-shadow var(--t-fade) ease;
     text-shadow: none;
     box-shadow: 0 3px 9px rgba(255, 145, 198, 0.24);
     display: flex;
@@ -1284,7 +1261,6 @@ button {
 .toggle-container {
     /* Open panels allocate their full viewport once. A leading spacer lets
        native scrolling reclaim the header without changing flow geometry. */
-    --dwl-collapse: 0;
     --dwl-collapse-distance: 53px;
     --dwl-collapse-easing: linear;
     position: relative;
@@ -1304,13 +1280,6 @@ body.has-posts-panel-open {
 
 body.has-posts-panel-open .toggle-container {
     min-height: var(--posts-panel-height, 310px);
-}
-
-body.has-posts-panel-open .site-brand-footer {
-    /* Hug the panel: the panel itself now grows to fill tall screens (see
-       --panel-fill-max / setPanelFillMax), so the pill just sits snug
-       beneath it -- no viewport-based push needed. */
-    margin-top: 18px;
 }
 
 .content-area {
@@ -1373,12 +1342,7 @@ body.has-posts-panel-open .site-brand-footer {
     box-shadow:
         0 5px 14px rgba(255, 145, 195, 0.11),
         inset 0 1px 0 rgba(255, 255, 255, 0.72);
-    transition:
-        transform 0.18s ease,
-        border-color 0.22s ease,
-        background 0.22s ease,
-        box-shadow 0.22s ease,
-        color 0.22s ease;
+    transition: transform var(--t-press) var(--ease-out), border-color var(--t-fade) ease, background var(--t-fade) ease, box-shadow var(--t-fade) ease, color var(--t-fade) ease;
 }
 
 .site-brand-footer a:focus-visible {
@@ -1427,7 +1391,7 @@ body.has-posts-panel-open .site-brand-footer {
     font-size: 11px;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
     transform: rotate(-4deg);
-    transition: transform 0.18s cubic-bezier(0.2, 0.86, 0.28, 1), background 0.22s ease;
+    transition: transform var(--t-press) var(--ease-out), background var(--t-fade) ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1481,14 +1445,6 @@ body.has-posts-panel-open .site-brand-footer {
 }
 
 @media (max-height: 720px) {
-    body.has-social-panel-open .main-screen .site-brand-footer,
-    body.has-wishlist-panel-open .main-screen .site-brand-footer,
-    body.has-posts-panel-open .main-screen .site-brand-footer {
-        margin-top: 6px !important;
-        padding-bottom: max(8px, env(safe-area-inset-bottom));
-        min-height: calc(26px + max(8px, env(safe-area-inset-bottom)));
-    }
-
     body.has-social-panel-open .site-brand-footer a,
     body.has-wishlist-panel-open .site-brand-footer a,
     body.has-posts-panel-open .site-brand-footer a {
@@ -2062,7 +2018,7 @@ body.has-posts-panel-open .site-brand-footer {
     transform: translateX(-50%) translateY(-8px) scale(0.985);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.42s ease, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.42s ease, transform 0.48s var(--ease-out);
 }
 
 /* Ensure canvas has fixed dimensions */
@@ -2135,10 +2091,6 @@ body.has-posts-panel-open .button-group {
     width: max-content;
     overflow: visible;
     pointer-events: auto;
-    opacity: calc(1 - var(--dwl-collapse, 0));
-    transform:
-        translate(-50%, calc(-50% - (26px * var(--dwl-collapse, 0))))
-        scale(calc(1 - (0.12 * var(--dwl-collapse, 0))));
     transform-origin: center;
     will-change: transform, opacity;
 }
@@ -2164,10 +2116,6 @@ body.has-posts-panel-open .button-group {
     height: 20px;
     padding: 0;
     overflow: hidden;
-    opacity: var(--dwl-collapse, 0);
-    transform:
-        translate(-50%, calc(-50% - (19px * var(--dwl-collapse, 0))))
-        scale(calc(0.74 + (0.26 * var(--dwl-collapse, 0))));
     border: 1px solid rgba(255, 180, 212, 0.48);
     border-radius: 999px;
     background:
@@ -2255,7 +2203,7 @@ body.has-posts-panel-open .button-group {
     color: #d7c0c5;
     font-weight: bold;
     cursor: pointer;
-    transition: width 0.24s cubic-bezier(0.2, 0.86, 0.28, 1), background 0.22s ease, box-shadow 0.22s ease, transform 0.18s ease, filter 0.22s ease;
+    transition: width 0.24s var(--ease-out), background var(--t-fade) ease, box-shadow var(--t-fade) ease, transform var(--t-press) var(--ease-out), filter var(--t-fade) ease;
     box-shadow:
         var(--glass-pink-shadow-small),
         inset 0 1px 0 rgba(255, 255, 255, 0.62);
@@ -2345,10 +2293,6 @@ body.has-posts-panel-open .button-group {
         transform: none;
         background: var(--glass-pink-control);
     }
-
-    .support-option:hover {
-        transform: none;
-    }
 }
 
 .email-button:active {
@@ -2367,7 +2311,7 @@ body.has-posts-panel-open .button-group {
     padding-right: 10px;
     text-decoration: none;
     white-space: nowrap;
-    transition: width 0.24s cubic-bezier(0.2, 0.86, 0.28, 1), background 0.22s ease, box-shadow 0.22s ease, transform 0.18s ease, filter 0.22s ease;
+    transition: width 0.24s var(--ease-out), background var(--t-fade) ease, box-shadow var(--t-fade) ease, transform var(--t-press) var(--ease-out), filter var(--t-fade) ease;
 }
 
 .wishlist-direct-button {
@@ -2398,53 +2342,6 @@ body.has-posts-panel-open .button-group {
         0 7px 18px rgba(255, 145, 195, 0.22),
         inset 0 1px 0 rgba(255, 255, 255, 0.78),
         inset 0 -1px 0 rgba(255, 168, 207, 0.22);
-}
-
-.support-options {
-    display: flex;
-    gap: 6px;
-    max-width: 0;
-    opacity: 0;
-    overflow: hidden;
-    position: relative;
-    z-index: 1;
-    transform: translateX(-5px) scale(0.96);
-    transform-origin: left center;
-    transition: max-width 0.24s cubic-bezier(0.2, 0.86, 0.28, 1), opacity 0.18s ease, transform 0.22s cubic-bezier(0.2, 0.86, 0.28, 1);
-    pointer-events: none;
-}
-
-.support-menu-button.open .support-options {
-    max-width: 78px;
-    opacity: 1;
-    transform: translateX(0) scale(1);
-    pointer-events: auto;
-}
-
-.support-option {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 60px;
-    height: 34px;
-    padding: 0 8px;
-    border-radius: 15px;
-    background: rgba(255, 226, 238, 0.34);
-    color: rgba(122, 76, 92, 0.78);
-    font-size: 14px;
-    line-height: 1;
-    text-shadow: none;
-    box-shadow: none;
-    transition: background 0.2s ease, color 0.2s ease, transform 0.18s ease, box-shadow 0.18s ease;
-}
-
-.support-option:hover,
-.support-option:focus-visible {
-    background: rgba(255, 214, 230, 0.5);
-    color: rgba(112, 65, 83, 0.9);
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(255, 145, 195, 0.13);
-    outline: none;
 }
 
 .socials-button.open {
@@ -2740,15 +2637,7 @@ body.has-social-panel-open .toggle-container {
    --dwl-wishlist-height (see body.has-wishlist-panel-open below). */
 body.has-social-panel-open .toggle-container {
     min-height: var(--dwl-social-height, 220px);
-    transition: min-height 0.42s cubic-bezier(0.2, 0.9, 0.25, 1);
-}
-
-/* Wishlist and :3 restate their own open-surface rhythm as well (see
-   throne-mockup-widget.js and the posts rules above). Socials uses 10px on
-   regular screens; the more-specific shared short-viewport rule intentionally
-   reduces every open footer gap to 6px so the safe-area strip stays visible. */
-body.has-social-panel-open .site-brand-footer {
-    margin-top: 10px !important;
+    transition: min-height var(--t-open) var(--ease-out);
 }
 
 .social-links-shell.active {
@@ -2778,7 +2667,7 @@ body.has-social-panel-open .site-brand-footer {
     color: rgba(106, 92, 99, 0.78);
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
-    transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: transform var(--t-press) var(--ease-out), background var(--t-fade) ease, border-color var(--t-fade) ease, box-shadow var(--t-fade) ease;
     will-change: transform;
 }
 
@@ -2935,7 +2824,7 @@ body.has-social-panel-open .site-brand-footer {
     -webkit-tap-highlight-color: transparent;
     transform: rotate(-0.45deg) scale(0.985);
     transform-origin: 50% 50%;
-    transition: transform 0.14s ease, box-shadow 0.18s ease;
+    transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-fade) ease;
 }
 
 .social-links-tip::before {
@@ -3923,17 +3812,6 @@ body.first-visit-tour-active .tour-highlight-target {
     color: #d7c0c5;
 }
 
-.socials-menu-label {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    color: #d7c0c5;
-    font-size: 30px;
-    font-weight: 700;
-    line-height: 1;
-}
-
 /* Desktop-study visual language, applied only to the production top controls.
    The wrappers carry the labels and the existing shared row still owns every
    open-panel collapse transform, opacity transition, and hit-testing switch. */
@@ -3951,13 +3829,7 @@ body.first-visit-tour-active .tour-highlight-target {
     box-shadow: 0 6px 14px rgba(183, 98, 136, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(9px);
     -webkit-backdrop-filter: blur(9px);
-    transition:
-        width 0.24s cubic-bezier(0.2, 0.86, 0.28, 1),
-        border-color 0.2s ease,
-        background 0.22s ease,
-        box-shadow 0.2s ease,
-        color 0.2s ease,
-        transform 0.18s ease;
+    transition: width 0.24s var(--ease-out), border-color var(--t-fade) ease, background var(--t-fade) ease, box-shadow var(--t-fade) ease, color var(--t-fade) ease, transform var(--t-press) var(--ease-out);
 }
 
 .dwl-icon-name {
@@ -3971,7 +3843,7 @@ body.first-visit-tour-active .tour-highlight-target {
     line-height: 1;
     white-space: nowrap;
     transform: translateX(-50%);
-    transition: transform 0.18s ease;
+    transition: transform var(--t-press) var(--ease-out);
     pointer-events: none;
 }
 
@@ -4002,17 +3874,6 @@ body.first-visit-tour-active .tour-highlight-target {
 .wishes-swirl {
     width: 31px;
     height: 31px;
-}
-
-.links-tail-svg {
-    display: block;
-    width: 32px;
-    height: 35px;
-    overflow: hidden;
-}
-
-.links-tail-svg--inline-backup {
-    display: none !important;
 }
 
 .links-tail-raster {
@@ -4227,32 +4088,18 @@ body.first-visit-tour-active .tour-highlight-target {
     line-height: 1;
     text-shadow: none;
     box-shadow: none;
-    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-
-.pencil-option {
-    position: relative;
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 18px;
-    font-weight: 700;
-}
-
-.question-option {
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 24px;
-    font-weight: 700;
-    line-height: 1;
+    transition: background var(--t-fade) ease, color var(--t-fade) ease, transform var(--t-press) var(--ease-out);
 }
 
 #ask-button:not(.action-option) {
-    background: linear-gradient(to right, #fdeef5, #ffdbee);
+    background: var(--glass-pink-control);
     border: none;
     padding: 8px 15px;
     border-radius: 20px;
     color: white;
     font-weight: bold;
     cursor: pointer;
-    transition: all 0.3s;
+    transition: color var(--t-fade) ease, background var(--t-fade) ease, box-shadow var(--t-fade) ease;
     font-size: 14px;
     box-shadow: 0 2px 5px rgba(0,0,0,0.1);
     height: 40px;
@@ -4347,9 +4194,7 @@ body.first-visit-tour-active .tour-highlight-target {
     transform: translate3d(0, 5px, 0) rotate(-2deg) scale(0.84);
     transform-origin: 88% 100%;
     pointer-events: none;
-    transition:
-        opacity 0.2s ease,
-        transform 0.28s cubic-bezier(0.2, 0.82, 0.24, 1);
+    transition: opacity 0.2s ease, transform 0.28s var(--ease-out);
 }
 
 .ask-handle-reminder::before,
@@ -4399,7 +4244,7 @@ body.first-visit-tour-active .tour-highlight-target {
     background: transparent;
     box-shadow: none;
     overflow-y: auto;
-    transition: color 0.3s ease;
+    transition: color var(--t-fade) ease;
     font-size: 16px !important;
     line-height: 1.35;
     text-align: center;
@@ -4580,28 +4425,6 @@ body.first-visit-tour-active .tour-highlight-target {
     transform: rotate(11deg);
 }
 
-.posts-header {
-    position: relative;
-    top: 0;
-    background: transparent;
-    border-radius: 0;
-    z-index: 10;
-    border-bottom: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    box-shadow: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: auto;
-    min-height: 0;
-    max-height: none;
-    padding: 5px 0 3px;
-    overflow: visible;
-    flex-shrink: 0;
-}
-
 .posts-tabs {
     display: flex;
     align-items: center;
@@ -4688,7 +4511,7 @@ body.first-visit-tour-active .tour-highlight-target {
     font-weight: 700;
     font-size: 11.5px;
     border-radius: 999px;
-    transition: all 0.2s ease;
+    transition: color var(--t-fade) ease, background var(--t-fade) ease, box-shadow var(--t-fade) ease;
     position: relative;
     z-index: 1;
     display: flex;
@@ -4766,21 +4589,6 @@ body.first-visit-tour-active .tour-highlight-target {
     pointer-events: auto;
 }
 
-/* All :3 records and reply media are prepared here while the visible lists
-   continue to show only their paw state. It stays rendered (not display:none)
-   so Safari will actually decode GIF/video/iframe media before the atomic
-   reveal, but lives far outside the viewport and cannot receive input. */
-.posts-media-staging {
-    position: fixed;
-    left: -10000px;
-    top: 0;
-    width: 300px;
-    opacity: 0;
-    pointer-events: none;
-    contain: layout paint style;
-    z-index: -1;
-}
-
 .posts-media-placeholder {
     display: flex;
     width: 100%;
@@ -4813,10 +4621,6 @@ body.first-visit-tour-active .tour-highlight-target {
         column-count: auto;
         column-gap: 0;
         grid-template-columns: 1fr;
-    }
-    
-    .posts-header {
-        padding: 0;
     }
     
     .tab-button {
@@ -4878,14 +4682,14 @@ body.first-visit-tour-active .tour-highlight-target {
 .post-item::before {
     content: '';
     position: absolute;
-    top: -7px;
+    top: var(--pin-top);
     left: 50%;
     transform: translateX(-50%);
-    width: 11px;
-    height: 11px;
+    width: var(--pin-size);
+    height: var(--pin-size);
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fff, #ffb6d5);
-    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3), inset 0 -1px 1px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+    background: var(--pin-fill);
+    box-shadow: var(--pin-shadow);
     pointer-events: none;
 }
 
@@ -4909,7 +4713,7 @@ body.first-visit-tour-active .tour-highlight-target {
     border-radius: 4px;
     margin-bottom: 0;
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.13);
-    transition: all 0.3s ease;
+    transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-fade) ease, border-color var(--t-fade) ease;
     border: 1px solid rgba(255, 180, 212, 0.42);
     position: relative;
     transform: rotate(var(--pin-rot, 0deg));
@@ -4918,14 +4722,14 @@ body.first-visit-tour-active .tour-highlight-target {
 .question-item::before {
     content: '';
     position: absolute;
-    top: -7px;
+    top: var(--pin-top);
     left: 50%;
     transform: translateX(-50%);
-    width: 11px;
-    height: 11px;
+    width: var(--pin-size);
+    height: var(--pin-size);
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fff, #ffb6d5);
-    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3), inset 0 -1px 1px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+    background: var(--pin-fill);
+    box-shadow: var(--pin-shadow);
     pointer-events: none;
 }
 
@@ -5093,7 +4897,7 @@ body.first-visit-tour-active .tour-highlight-target {
     justify-content: center;
     cursor: pointer;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform var(--t-open) var(--ease-out), opacity var(--t-fade) ease, box-shadow var(--t-fade) ease;
     backdrop-filter: blur(5px);
     position: relative;
     -webkit-tap-highlight-color: transparent;
@@ -5101,20 +4905,32 @@ body.first-visit-tour-active .tour-highlight-target {
 }
 
 .like-button:hover {
-    transform: scale(1.1);
+    /* Same function list as .is-rolled-away, so the roll always turns the
+       full half-circle even when it starts from a hover. */
+    transform: translateX(0) rotate(0deg) scale(1.1);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .like-button:active {
-    transform: scale(0.95);
-    transition: transform 0.1s ease;
+    transform: translateX(0) rotate(0deg) scale(0.95);
+    transition: transform 0.1s var(--ease-out);
+}
+
+/* The heart rolls away while its reaction picker is open. */
+.like-button.is-rolled-away {
+    transform: translateX(-100%) rotate(-180deg) scale(0.8);
+    opacity: 0;
 }
 
 .like-icon {
     width: 18px;
     height: 18px;
-    transition: all 0.3s ease;
+    transition: transform 0.3s var(--ease-pop);
     object-fit: contain;
+}
+
+.like-icon.is-popping {
+    transform: scale(1.3) rotate(15deg);
 }
 
 /* Reaction Picker */
@@ -5125,13 +4941,21 @@ body.first-visit-tour-active .tour-highlight-target {
     backdrop-filter: blur(20px);
     border: 1px solid rgba(255, 182, 193, 0.4);
     z-index: 10000;
-    transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform var(--t-open) var(--ease-pop), opacity var(--t-fade) ease;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 6px 10px;
     min-width: 112px;
     transform-origin: center bottom;
+    position: absolute;
+    transform: translateX(100%) scale(0.8);
+    opacity: 0;
+}
+
+.reaction-picker.is-open {
+    transform: translateX(0) scale(1);
+    opacity: 1;
 }
 
 .reaction-options {
@@ -5149,7 +4973,7 @@ body.first-visit-tour-active .tour-highlight-target {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform var(--t-press) var(--ease-pop), background var(--t-fade) ease, border-color var(--t-fade) ease, box-shadow var(--t-fade) ease;
     background: rgba(255, 255, 255, 0.9);
     position: relative;
     flex-shrink: 0;
@@ -5192,47 +5016,12 @@ body.first-visit-tour-active .tour-highlight-target {
     font-weight: bold;
     box-shadow: 0 2px 6px rgba(255, 105, 180, 0.4);
     border: 1.5px solid white;
-    transition: all 0.3s ease;
+    transition: transform var(--t-fade) var(--ease-pop), opacity var(--t-fade) ease;
 }
 
 .post-item {
     position: relative;
     overflow: visible;
-}
-
-/* Contact form CSS removed - using Ko-fi widget instead */
-
-.terms-content {
-    max-height: 400px;
-    overflow-y: auto;
-    padding: 20px;
-    background: rgba(255, 255, 255, 0.8);
-    border-radius: 12px;
-    margin-top: 15px;
-    border: 1px solid rgba(255, 182, 193, 0.3);
-    box-shadow: 0 4px 15px rgba(255, 105, 180, 0.1);
-}
-
-.terms-content p {
-    margin: 0 0 15px 0;
-    line-height: 1.6;
-    color: #333;
-    font-size: 14px;
-    text-align: justify;
-}
-
-.terms-content p:last-child {
-    margin-bottom: 0;
-}
-
-.terms-content strong {
-    color: #ff69b4;
-    font-weight: 600;
-}
-
-.terms-content em {
-    color: #888;
-    font-style: italic;
 }
 
 /* Submit Popup */
@@ -5274,7 +5063,7 @@ body.first-visit-tour-active .tour-highlight-target {
         0 15px 36px rgba(255, 145, 198, 0.24),
         inset 0 0 0 1px rgba(255, 255, 255, 0.82);
     transform: translateY(10px) scale(0.96);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.28s var(--ease-out);
     overflow: hidden;
 }
 
@@ -5402,7 +5191,7 @@ body.first-visit-tour-active .tour-highlight-target {
         repeating-linear-gradient(90deg, rgba(255, 231, 242, 0.34) 0 12px, rgba(255, 250, 253, 0.34) 12px 24px);
     box-shadow: 0 15px 36px rgba(255, 145, 198, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.82);
     transform: translateY(10px) scale(0.96);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.28s var(--ease-out);
     overflow: hidden;
 }
 
@@ -5507,7 +5296,7 @@ body.first-visit-tour-active .tour-highlight-target {
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
     box-shadow: 0 1px 0 rgba(255, 130, 185, 0.28), inset 0 -1px 0 rgba(255, 160, 205, 0.2);
-    transition: background 0.18s ease;
+    transition: background var(--t-fade) ease;
 }
 
 .answer-text .answer-link:hover {
@@ -5713,12 +5502,13 @@ body.has-community-hub-open #action-menu-button.open .action-options {
     line-height: 1;
     text-shadow: none;
     cursor: pointer;
-    transition: color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    transition: color var(--t-fade) ease, background var(--t-fade) ease, box-shadow var(--t-fade) ease;
 }
 
 .community-pencil {
-    width: 15px;
-    height: 15px;
+    /* Sized and weighted to sit level with the bold hand-drawn ?. */
+    width: 18px;
+    height: 18px;
     flex: none;
 }
 
@@ -5734,8 +5524,20 @@ body.has-community-hub-open #action-menu-button.open .action-options {
     display: none;
 }
 
-.community-posts-trigger {
-    display: none !important;
+/* Touch screens: the tabs are drawn 23px tall, too small for a thumb. An
+   invisible strip above and below makes each one ~40px to tap without
+   changing how it looks. It stops short of the icon row above and the open
+   composer below (9px under the tabs). */
+@media (pointer: coarse) {
+    .community-create-tab {
+        position: relative;
+    }
+
+    .community-create-tab::after {
+        content: '';
+        position: absolute;
+        inset: -9px 0 -8px;
+    }
 }
 
 .community-composer-slot {
@@ -5743,7 +5545,7 @@ body.has-community-hub-open #action-menu-button.open .action-options {
     height: 148px;
     min-height: 0;
     overflow: hidden;
-    transition: height 0.26s cubic-bezier(0.2, 0.82, 0.24, 1);
+    transition: height 0.26s var(--ease-out);
 }
 
 .community-composer-slot.is-switching {
@@ -5796,8 +5598,7 @@ body.has-community-hub-open #action-menu-button.open .action-options {
     pointer-events: none;
     transition:
         opacity 0.18s ease,
-        transform 0.22s cubic-bezier(0.2, 0.82, 0.24, 1),
-        visibility 0s linear 0.22s;
+        transform 0.22s var(--ease-out), visibility 0s linear 0.22s;
 }
 
 .community-hub.active:not(.is-doodle-mode)[data-composer-mode="ask"] .community-composer-slot > .ask-form-container,
@@ -5982,7 +5783,7 @@ body.has-community-hub-open #action-menu-button.open .action-options {
     opacity: 1;
     animation: none;
     break-inside: avoid;
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-fade) ease;
 }
 
 .community-wall-list .posts-fetch-state {
@@ -6071,13 +5872,11 @@ body.has-community-composer-collapse .dwl-icons-pill {
        Keep the artwork above that space; the later navigation shares this
        level, so its buttons still win wherever the two visually overlap. */
     .main-screen header { pointer-events: none; z-index: 10; }
-}
-@media (max-width:600px) and (min-height:501px) {
+
     /* Same control and motion, with a readable size below the lace. */
     .has-retracting-header .dwl-icons-pill { width:64px; height:24px; top:31px; }
     .has-retracting-header .pill-mesh { scale:1.2; }
-}
-@media (max-width:600px) and (min-height:501px) {
+
     @supports ((animation-timeline: scroll()) and (timeline-scope: --header-test)) {
         .main-screen { timeline-scope: --dwl-social-scroll, --dwl-wishlist-scroll, --dwl-posts-scroll; }
         .toggle-container { timeline-scope:none; }
@@ -6098,10 +5897,9 @@ body.has-community-composer-collapse .dwl-icons-pill {
         body.has-posts-panel-open .header-image,
         body.has-posts-panel-open .button-group { animation-timeline: --dwl-posts-scroll; }
     }
-}
-/* The compact artwork settles below a soft upper edge. Keep enough of the
-   original striped area for this blend to finish before the heart tips. */
-@media (max-width:600px) and (min-height:501px) {
+
+    /* The compact artwork settles below a soft upper edge. Keep enough of the
+       original striped area for this blend to finish before the heart tips. */
     .main-screen.has-retracting-header::before {
         content:"";
         position:fixed;
@@ -6143,9 +5941,12 @@ html[data-site-screen] {
 html[data-site-screen="entry"] { --screen-top:#fff7fb; --screen-bottom:#fcf1f7; }
 html[data-site-screen="main"] { --screen-top:#fcf1f7; --screen-bottom:#fcf1f7; }
 html[data-site-screen] body { background-color:var(--screen-bottom); }
+/* Wide screens: the body is a 600px column whose own copy of the art was
+   scaled to that column, leaving a faint seam at both edges. Let the single
+   full-width page background show through instead. Phones are unchanged. */
+@media (min-width:601px) { html[data-site-screen] body { background:transparent; } }
 html[data-site-screen] .safari-edge-top::after { background:var(--screen-top); }
 html[data-site-screen] .safari-edge-bottom::after { background:var(--screen-bottom); }
-#loading-screen { background:linear-gradient(180deg,#ffeef6 0%,#fff7fb 100%); }
 @media (max-width:600px) and (min-height:501px) {
     /* Blend the full banner into the upper surface too, keeping the ears clear. */
     .main-screen::after {
@@ -6159,15 +5960,18 @@ html[data-site-screen] .safari-edge-bottom::after { background:var(--screen-bott
         pointer-events:none;
     }
 }
-@media (max-width:600px) {
+/* Safari can extend solid fixed backgrounds into its native controls, so
+   phones and touch tablets get one root-level strip per edge, coloured by
+   the current screen. Kept outside animated/transformed panels. */
+@media (max-width:600px), (hover:none) and (pointer:coarse) {
     .safari-edge::after { content:""; position:fixed; left:0; right:0; pointer-events:none; z-index:0; }
     .safari-edge-top::after { top:0; height:max(12px,env(safe-area-inset-top)); background:var(--screen-top); }
+    html[data-site-screen="main"] .safari-edge-top::after { height:max(4px,env(safe-area-inset-top)); }
     .safari-edge-bottom::after { bottom:0; height:max(12px,env(safe-area-inset-bottom)); background:var(--screen-bottom); }
     html[data-site-screen="loading"] .safari-edge::after,
     html[data-site-screen="entry"] .safari-edge::after { z-index:10001; }
 }
-/* One footer rhythm, including the four pixels each open surface reserves. */
-:root { --footer-gap:6px; --footer-pill-height:30px; }
+/* Shared footer rhythm (tokens live in :root). */
 .main-screen .site-brand-footer {
     margin-top:var(--footer-gap);
     padding-bottom:max(var(--footer-gap),env(safe-area-inset-bottom));
@@ -6216,28 +6020,22 @@ body.is-panel-scroll-busy .doll-wishlist-item.dwl-paw-boop .doll-wishlist-cart-b
     animation-play-state:paused !important;
 }
 
-/* Labels leave first; the circles meet the pill near the compact endpoint. */
-@property --nav-morph { syntax:"<number>"; inherits:true; initial-value:0; }
-.button-group { --nav-morph:var(--dwl-collapse,0); }
+/* Resting (fully open) pose of the icon row. The scroll-driven keyframes
+   below own every in-between frame: labels leave first, the circles gather
+   (--gather-x) and meet the pill near the compact endpoint. */
 .dwl-icons-row {
-    opacity:clamp(0, calc((.88 - var(--nav-morph)) / .22), 1);
-    transform:translate(-50%, calc(-50% - 10px * var(--nav-morph)));
+    opacity:1;
+    transform:translate(-50%,-50%);
 }
 .dwl-icons-row .icon-container {
     --gather-x:0px;
-    translate:calc(var(--gather-x) * var(--nav-morph)) 0;
-    scale:calc(1 - .6 * var(--nav-morph));
     transform-origin:50% 23px;
 }
 .dwl-icons-row .icon-container:first-child { --gather-x:49px; }
 .dwl-icons-row .icon-container:last-child { --gather-x:-49px; }
-.dwl-icons-row .dwl-icon-name {
-    opacity:clamp(0, calc(1 - 4 * var(--nav-morph)), 1);
-}
 .dwl-icons-pill {
-    opacity:clamp(0, calc((var(--nav-morph) - .66) / .26), 1);
-    transform:translate(-50%,calc(-50% - 19px * var(--nav-morph)))
-        scale(calc(.84 + .16 * var(--nav-morph)));
+    opacity:0;
+    transform:translate(-50%,-50%) scale(.84);
 }
 /* Each native animation owns transform or opacity directly. Animating an
    inherited custom property made the browser restyle the icon subtree at
@@ -6333,10 +6131,6 @@ body.has-community-composer-collapse .dwl-icons-row .dwl-icon-name { animation:n
     -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,var(--dwl-edge-top)) 0,#000 22px,#000 100%);
     mask-image:linear-gradient(to bottom,rgba(0,0,0,var(--dwl-edge-top)) 0,#000 22px,#000 100%);
 }
-@media (max-width:600px) {
-    html[data-site-screen="main"] .safari-edge-top::after { height:max(4px,env(safe-area-inset-top)); }
-}
-
 @media (max-width:600px) and (min-height:501px) {
     @supports ((animation-timeline:scroll()) and (timeline-scope:--header-veil)) {
         body.has-dwl-scroll-motion .main-screen.has-retracting-header::after {

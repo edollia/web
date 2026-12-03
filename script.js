@@ -3602,7 +3602,6 @@ document.addEventListener("DOMContentLoaded", async function() {
     const notePeelTarget = document.getElementById('note-peel-target');
     const drawingWidget = document.querySelector('.drawing-widget');
     const postsPanel = document.getElementById('posts-popup');
-    const postsButton = document.getElementById('posts-button');
     const communityHub = document.getElementById('community-hub');
     const communityScrollBody = communityHub?.querySelector('.community-scroll-body');
     const communitySurface = communityHub?.querySelector('.community-surface');
@@ -4198,7 +4197,7 @@ document.addEventListener("DOMContentLoaded", async function() {
         if (!toggleButton || !noteImage || !drawingWidget) return;
         drawingWidget.classList.remove('active');
         toggleButton.classList.remove('drawing-open');
-        toggleButton.innerHTML = '<svg class="community-pencil" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 15 10-10 4 4L9 19l-5 1 1-5Zm8-8 4 4M5 15l4 4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        toggleButton.innerHTML = '<svg class="community-pencil" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 15 10-10 4 4L9 19l-5 1 1-5Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     }
 
     function closeQuestionForm() {
@@ -4266,9 +4265,8 @@ document.addEventListener("DOMContentLoaded", async function() {
                 isCommunityHubOpen() ? communityHub : postsPanel
             );
         }
-        if (!postsPanel || !postsButton) return;
+        if (!postsPanel) return;
         postsPanel.classList.remove('active');
-        postsButton.textContent = ':3';
         window.clearTimeout(submissionsCacheReleaseTimer);
         submissionsCacheReleaseTimer = window.setTimeout(() => {
             submissionsCacheReleaseTimer = 0;
@@ -5703,7 +5701,8 @@ document.addEventListener("DOMContentLoaded", async function() {
             if (!questionsEnabled) closeQuestionForm();
         }
         if (actionMenuButton) {
-            const hasActions = drawingsEnabled || questionsEnabled || Boolean(postsButton);
+            // The :3 menu always holds the visitor wall, so it always has something to open.
+            const hasActions = true;
             actionMenuButton.classList.toggle('site-link-hidden', !hasActions);
             actionMenuButton.setAttribute('aria-hidden', hasActions ? 'false' : 'true');
             actionMenuButton.setAttribute('tabindex', hasActions ? '0' : '-1');
@@ -7408,24 +7407,6 @@ document.addEventListener("DOMContentLoaded", async function() {
                 postsPopup.classList.remove('active');
                 void openPostsSurface();
             };
-            postsButton?.addEventListener('click', async (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                if (!acceptTopControlActivation(postsButton, 220)) return;
-                if (postsPopup?.classList.contains('active')) {
-                    showNoteImage();
-                    return;
-                }
-                await openPostsSurface({ playTap: true });
-            });
-
-            postsButton?.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    postsButton.click();
-                }
-            });
-
         }
 
 // Add tab switching functionality
@@ -8098,7 +8079,7 @@ document.addEventListener("DOMContentLoaded", async function() {
                             .select('*')
                             .eq('drawing_id', drawingId)
                             .eq('ip_address', ipAddress)
-                            .single(), 10000
+                            .maybeSingle(), 10000
                     );
                     if (requestRun !== reactionPickerRequestRun
                         || openGeneration !== postsOpenGeneration
@@ -8259,12 +8240,9 @@ document.addEventListener("DOMContentLoaded", async function() {
                 left = drawingRect.width - pickerWidth - 5;
             }
             
-            picker.style.position = 'absolute';
+            // Only the measured spot is inline; the look and motion live in CSS.
             picker.style.left = `${left}px`;
             picker.style.top = `${top}px`;
-            picker.style.zIndex = '10000';
-            picker.style.transform = 'translateX(100%) scale(0.8)';
-            picker.style.opacity = '0';
             
             // Append to the drawing element instead of body
             drawingElement.appendChild(picker);
@@ -8283,19 +8261,11 @@ document.addEventListener("DOMContentLoaded", async function() {
                 // Reset all other buttons first
                 const allButtons = document.querySelectorAll('.like-button');
                 allButtons.forEach(button => {
-                    if (button !== likeButton) {
-                        button.style.transform = 'translateX(0) rotate(0deg)';
-                        button.style.opacity = '1';
-                    }
+                    if (button !== likeButton) button.classList.remove('is-rolled-away');
                 });
-                
-                    // Animate like button rolling away with bounce effect
-                    likeButton.style.transform = 'translateX(-100%) rotate(-180deg) scale(0.8)';
-                likeButton.style.opacity = '0';
-                
-                    // Animate picker sliding in with spring effect
-                picker.style.transform = 'translateX(0) scale(1)';
-                picker.style.opacity = '1';
+                // The heart rolls away and the picker springs in (CSS owns both).
+                likeButton.classList.add('is-rolled-away');
+                picker.classList.add('is-open');
             }, 50);
             
             // Load and display reaction counts
@@ -8329,7 +8299,7 @@ document.addEventListener("DOMContentLoaded", async function() {
                                 .select('*')
                                 .eq('drawing_id', drawingId)
                                 .eq('ip_address', ipAddress)
-                                .single(), 10000
+                                .maybeSingle(), 10000
                         );
                         if (checkError && checkError.code !== 'PGRST116') throw checkError;
                         // Leaving the picker before its read completes cancels
@@ -8430,11 +8400,7 @@ document.addEventListener("DOMContentLoaded", async function() {
                 const drawingId = currentOpenPicker.dataset.drawingId;
                 const originalButton = document.querySelector(`[data-drawing-id="${drawingId}"] .like-button`);
                 
-                if (originalButton) {
-                    // Reset button to normal state immediately
-                    originalButton.style.transform = 'translateX(0) rotate(0deg)';
-                    originalButton.style.opacity = '1';
-                }
+                originalButton?.classList.remove('is-rolled-away');
                     
                     // Remove picker immediately
                     currentOpenPicker.parentElement.removeChild(currentOpenPicker);
@@ -8443,10 +8409,7 @@ document.addEventListener("DOMContentLoaded", async function() {
             
             // Always reset all buttons to normal state
             const allButtons = document.querySelectorAll('.like-button');
-            allButtons.forEach(button => {
-                button.style.transform = 'translateX(0) rotate(0deg)';
-                button.style.opacity = '1';
-            });
+            allButtons.forEach(button => button.classList.remove('is-rolled-away'));
         }
         closeActiveReactionPicker = closeReactionPicker;
 
@@ -8592,13 +8555,9 @@ document.addEventListener("DOMContentLoaded", async function() {
         }
 
         function animateLikeButton(iconElement) {
-            // Facebook-like animation
-            iconElement.style.transform = 'scale(1.3) rotate(15deg)';
-            iconElement.style.transition = 'all 0.3s ease';
-            
-            setTimeout(() => {
-                iconElement.style.transform = 'scale(1) rotate(0deg)';
-            }, 300);
+            // A quick tilted pop; .like-icon.is-popping in styles.css.
+            iconElement.classList.add('is-popping');
+            setTimeout(() => iconElement.classList.remove('is-popping'), 300);
         }
 
         initPostsSystem();

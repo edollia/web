@@ -1251,15 +1251,7 @@
 
             body.has-wishlist-panel-open .toggle-container {
                 min-height: var(--dwl-wishlist-height, 220px);
-                transition: min-height 0.42s cubic-bezier(0.2, 0.9, 0.25, 1);
-            }
-
-            /* Establish the regular-screen Wishlist footer rhythm. The shared,
-               more-specific short-viewport rule in styles.css intentionally
-               reduces this to 6px alongside Socials and :3 so every footer
-               keeps the same safe bottom clearance on small phones. */
-            body.has-wishlist-panel-open .site-brand-footer {
-                margin-top: 10px !important;
+                transition: min-height 0.42s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
             }
 
             body.has-wishlist-panel-open .toggle-container {
@@ -1318,7 +1310,7 @@
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.2, 0.84, 0.24, 1);
+                transition: opacity 0.18s ease, transform 0.24s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
             }
             .doll-wishlist-footer-hint {
                 position: absolute;
@@ -1477,7 +1469,7 @@
                     var(--paper-ring, inset 0 0 0 2px rgba(255, 255, 255, 0.92)),
                     var(--paper-shadow, 0 5px 12px rgba(177, 92, 124, 0.08), 0 1px 2px rgba(142, 76, 99, 0.06));
                 transform: translateZ(0);
-                transition: border-color 0.2s ease, transform 0.2s ease;
+                transition: border-color 0.22s ease, transform 0.18s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
                 -webkit-tap-highlight-color: transparent;
             }
             /* .doll-wishlist-media already clips the photo itself (it has
@@ -1705,7 +1697,7 @@
                 object-position: center;
                 display: block;
                 opacity: 1;
-                transition: transform 0.36s cubic-bezier(0.2, 0.82, 0.24, 1), filter 0.3s ease, opacity 0.2s ease;
+                transition: transform 0.36s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), filter 0.3s ease, opacity 0.2s ease;
             }
             .doll-wishlist-media.dwl-media-pending {
                 aspect-ratio: var(--dwl-image-ratio, 11 / 8);
@@ -1853,7 +1845,7 @@
                 display: inline-flex;
                 align-items: center;
                 gap: 6px;
-                background: linear-gradient(to right, #fdeef5, #ffdbee);
+                background: var(--glass-pink-control, linear-gradient(to right, #fdeef5, #ffdbee));
                 border: 1px solid rgba(255, 199, 222, 0.6);
                 border-radius: 999px;
                 padding: 8px 18px;
@@ -1864,7 +1856,7 @@
                 letter-spacing: -0.01em;
                 cursor: pointer;
                 box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3), 0 2px 7px rgba(255, 145, 195, 0.2);
-                transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.25, 1.25), background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+                transition: transform 0.18s var(--ease-pop, cubic-bezier(0.2, 0.9, 0.3, 1.22)), background 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
                 -webkit-tap-highlight-color: transparent;
             }
             .doll-wishlist-price-tag svg { width: 13px; height: 13px; display: block; flex: 0 0 auto; }
@@ -1914,7 +1906,7 @@
                 cursor: pointer;
                 padding: 0;
                 -webkit-tap-highlight-color: transparent;
-                transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.25, 1.25), background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+                transition: transform 0.18s var(--ease-pop, cubic-bezier(0.2, 0.9, 0.3, 1.22)), background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, color 0.22s ease;
             }
             /* Paw boop: a little paw reaches up and boops one heart, so
                visitors see the hearts are tappable. JS (runPawBoop) picks
@@ -2216,7 +2208,7 @@
                 border-radius: 999px;
                 background: rgba(224, 143, 174, 0.34);
                 cursor: pointer;
-                transition: background 0.2s ease, width 0.22s ease, transform 0.2s ease;
+                transition: background 0.22s ease, width 0.22s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), transform 0.18s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
                 -webkit-tap-highlight-color: transparent;
             }
             .doll-wishlist-dot.active {
@@ -2257,7 +2249,7 @@
                     var(--paper-ring, inset 0 0 0 2px rgba(255, 255, 255, 0.92)),
                     var(--paper-shadow, 0 5px 12px rgba(177, 92, 124, 0.08), 0 1px 2px rgba(142, 76, 99, 0.06));
                 -webkit-tap-highlight-color: transparent;
-                transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+                transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.18s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
             }
             /* A tiny overlapping-card mark makes this read as the rest of
                the wishlist, rather than a generic CTA dropped into it. */
@@ -2310,7 +2302,7 @@
                 line-height: 1;
                 text-align: center;
                 transform: rotate(-5deg);
-                transition: transform 0.18s ease;
+                transition: transform 0.18s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
             }
 
             .doll-wishlist-body .doll-wishlist-item,
@@ -2619,7 +2611,7 @@
                     0 5px 11px rgba(202, 70, 122, 0.2),
                     inset 0 1px 0 rgba(255, 255, 255, 0.48);
                 cursor: pointer;
-                transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease, opacity 0.16s ease;
+                transition: transform 0.18s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), box-shadow 0.18s ease, filter 0.16s ease, opacity 0.16s ease;
             }
             .doll-wishlist-checkout:not(:disabled):hover {
                 transform: translateY(-1px);
@@ -2650,7 +2642,7 @@
                 transform: translateX(-50%);
                 transform-origin: 50% 72%;
                 filter: drop-shadow(0 3px 3px rgba(177, 92, 124, 0.14));
-                transition: transform 0.22s cubic-bezier(0.2, 0.84, 0.24, 1), filter 0.22s ease, opacity 0.16s ease;
+                transition: transform 0.22s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), filter 0.22s ease, opacity 0.16s ease;
             }
             .doll-wishlist-panel.has-selection .doll-wishlist-checkout-art {
                 animation: dollWishlistCheckoutArtIn 0.42s cubic-bezier(0.2, 0.84, 0.24, 1.12);
@@ -2736,7 +2728,7 @@
                     border-color: rgba(232, 151, 182, 0.82);
                     box-shadow:
                         inset 0 0 0 2px rgba(255, 255, 255, 0.94),
-                        0 9px 18px rgba(174, 75, 113, 0.13);
+                        var(--paper-shadow-lift, 0 9px 18px rgba(174, 75, 113, 0.13));
                     transform: translateY(-3px) rotate(var(--dwl-tilt, 0deg));
                 }
                 .doll-wishlist-more-card:hover .dwl-more-arrow {
@@ -2781,7 +2773,7 @@
                 max-width: min(86vw, 360px);
                 margin: 0;
                 transform: scale(0.92) translateY(10px);
-                transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1.15);
+                transition: transform 0.28s var(--ease-pop, cubic-bezier(0.2, 0.9, 0.3, 1.22));
             }
             .doll-wishlist-preview-overlay.active .doll-wishlist-preview-card {
                 transform: scale(1) translateY(0);
@@ -2894,7 +2886,7 @@
                 opacity: 0;
                 pointer-events: none;
                 transform: translate(-50%, 8px);
-                transition: opacity 0.3s ease, transform 0.32s cubic-bezier(0.2, 0.85, 0.25, 1.2);
+                transition: opacity 0.3s ease, transform 0.32s var(--ease-pop, cubic-bezier(0.2, 0.9, 0.3, 1.22));
             }
             .doll-wishlist-preview-hint.show {
                 opacity: 1;
@@ -2918,7 +2910,7 @@
                 cursor: pointer;
                 box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
                 -webkit-tap-highlight-color: transparent;
-                transition: transform 0.16s ease;
+                transition: transform 0.18s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
             }
             .doll-wishlist-preview-close:active { transform: scale(0.9); }
             @media (prefers-reduced-motion: reduce) {
@@ -3320,7 +3312,6 @@
         }
 
         const postsPopup = document.getElementById('posts-popup');
-        const postsButton = document.getElementById('posts-button');
         if (postsPopup?.classList.contains('active')) {
             if (typeof window.dollClosePostsPanel === 'function') {
                 window.dollClosePostsPanel();
@@ -3336,7 +3327,6 @@
                 document.body.classList.remove('has-posts-panel-open');
                 postsPopup.closest('.toggle-container')?.style.removeProperty('--posts-panel-height');
                 postsPopup.querySelector('.popup-content')?.style.removeProperty('--panel-fill-max');
-                if (postsButton) postsButton.textContent = ':3';
             }
         }
     }
@@ -3396,7 +3386,6 @@
                     '#action-menu-button',
                     '#toggle-button',
                     '#ask-button',
-                    '#posts-button',
                     '#donate-option',
                     '#site-brand-button',
                 ].join(','))) return;
