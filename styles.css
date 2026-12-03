@@ -147,16 +147,52 @@ canvas {
         overflow: hidden;
     }
 
-    /* A phone on its side: the width-sized header alone filled the screen
-       and left the menus no room. The same art, scaled to the height. */
-    header .header-image {
-        width: auto;
-        height: 46vh;
+    /* A phone on its side. Owner report (2026-12-02): stacked, the banner
+       and icons filled Safari's ~270px landscape page and the open panel got
+       no height at all. Two columns instead: the banner rests on the left,
+       the icons, panel and footer use the full height on the right. */
+    body { max-width: none; }
+
+    html .main-screen {
+        --land-left: 40vw;
+        box-sizing: border-box;
+        padding-left: var(--land-left);
+        padding-right: env(safe-area-inset-right);
+        padding-top: 14px;
     }
 
-    header {
-        margin-top: 22px;
+    html .main-screen header {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: var(--land-left);
+        margin: 0;
+        padding-left: env(safe-area-inset-left);
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        animation-name: slideDownLandscape;
     }
+
+    html .main-screen header .header-image {
+        width: min(88%, 360px);
+        height: auto;
+        max-height: 78vh;
+        object-fit: contain;
+        /* On its own the art's top edge read as a cut-out rectangle. */
+        -webkit-mask-image: linear-gradient(transparent, #000 22%);
+        mask-image: linear-gradient(transparent, #000 22%);
+    }
+}
+
+@keyframes slideDownLandscape {
+    0% { transform: translateY(-24px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+}
+
+@media screen and (max-height: 500px) and (orientation: landscape) and (prefers-reduced-motion: reduce) {
+    html .main-screen header { animation: none; transform: none; }
 }
 
 .loading-screen {
@@ -325,9 +361,13 @@ header {
     animation: slideDown 0.75s ease forwards;
 }
 
+/* Owner report (2026-12-02): a blank band flashed above the banner right
+   after the bubbles popped. The drop used to dip to 0px, 48px below the
+   resting place, uncovering bare pink under the status bar. It now settles
+   with a small 10px give that stays inside the hidden striped margin. */
 @keyframes slideDown {
     0% { transform: translateY(-100%) rotate(0deg); opacity: 0; }
-    50% { opacity: 0.5; transform: translateY(0px) rotate(0deg); }
+    55% { opacity: 0.6; transform: translateY(-38px) rotate(0deg); }
     100% { transform: translateY(-48px) rotate(0deg); opacity: 1; }
 }
 
@@ -4781,19 +4821,29 @@ body.first-visit-tour-active .tour-highlight-target {
 
 .answer-giphy-link {
     position: relative;
-    aspect-ratio: 16 / 9;
-    max-height: 63px;
 }
 
-.answer-giphy-gif {
-    object-fit: cover;
+/* Wall GIFs show whole, at their own shape. The old fixed 4:3 / 16:9 boxes
+   with cover + zoom cut square and tall GIFs down to a strip. The frame
+   shrinks to the GIF; a small floor keeps it visible before it loads. */
+.answer-gif-link {
+    width: fit-content;
+    max-width: min(150px, 100%);
+    min-width: 48px;
+    min-height: 40px;
+    aspect-ratio: auto;
     max-height: none;
-    transform: scale(1.16);
-    transform-origin: center;
+    background: rgba(255, 247, 251, 0.72);
+    -webkit-touch-callout: default;
 }
 
-.answer-gif-link-small .answer-gif {
-    object-fit: cover;
+.answer-gif-link .answer-gif {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 150px;
+    object-fit: contain;
+    transform: none;
 }
 
 .answer-media-frame {
@@ -4843,6 +4893,8 @@ body.first-visit-tour-active .tour-highlight-target {
     background: rgba(255, 247, 251, 0.72);
     box-shadow: 0 4px 12px rgba(255, 145, 198, 0.12);
 }
+
+.answer-x-frame { position: relative; }
 
 .answer-video-frame video {
     display: block;
@@ -5038,12 +5090,18 @@ body.first-visit-tour-active .tour-highlight-target {
     opacity: 0;
     pointer-events: none;
     z-index: 10002;
-    transition: opacity 0.24s ease;
+    /* Hidden once faded: iOS Safari tints its bars from the topmost fixed
+       layer at each edge, and this invisible sheet used to win over the
+       edge strips (bars stayed loader-pale on the bubble screen). */
+    visibility: hidden;
+    transition: opacity 0.24s ease, visibility 0s linear 0.24s;
 }
 
 .submit-popup.show {
     opacity: 1;
     pointer-events: auto;
+    visibility: visible;
+    transition: opacity 0.24s ease, visibility 0s;
 }
 
 .submit-popup-card {
@@ -5168,12 +5226,18 @@ body.first-visit-tour-active .tour-highlight-target {
     opacity: 0;
     pointer-events: none;
     z-index: 10003;
-    transition: opacity 0.24s ease;
+    /* Hidden once faded: iOS Safari tints its bars from the topmost fixed
+       layer at each edge, and this invisible sheet used to win over the
+       edge strips (bars stayed loader-pale on the bubble screen). */
+    visibility: hidden;
+    transition: opacity 0.24s ease, visibility 0s linear 0.24s;
 }
 
 .admin-gate.show {
     opacity: 1;
     pointer-events: auto;
+    visibility: visible;
+    transition: opacity 0.24s ease, visibility 0s;
 }
 
 .admin-gate-card {
@@ -5904,7 +5968,7 @@ body.has-community-composer-collapse .dwl-icons-pill {
         content:"";
         position:fixed;
         inset:0 0 auto;
-        height:3px;
+        height:14px;
         z-index:30;
         pointer-events:none;
         background:linear-gradient(to bottom,
@@ -5938,15 +6002,13 @@ html[data-site-screen] {
     --edge-bottom-background:var(--screen-bottom);
     background-color:var(--screen-top);
 }
-html[data-site-screen="entry"] { --screen-top:#fff7fb; --screen-bottom:#fcf1f7; }
+html[data-site-screen="entry"] { --screen-top:#eed7e2; --screen-bottom:#fbedf5; }
 html[data-site-screen="main"] { --screen-top:#fcf1f7; --screen-bottom:#fcf1f7; }
 html[data-site-screen] body { background-color:var(--screen-bottom); }
 /* Wide screens: the body is a 600px column whose own copy of the art was
    scaled to that column, leaving a faint seam at both edges. Let the single
    full-width page background show through instead. Phones are unchanged. */
 @media (min-width:601px) { html[data-site-screen] body { background:transparent; } }
-html[data-site-screen] .safari-edge-top::after { background:var(--screen-top); }
-html[data-site-screen] .safari-edge-bottom::after { background:var(--screen-bottom); }
 @media (max-width:600px) and (min-height:501px) {
     /* Blend the full banner into the upper surface too, keeping the ears clear. */
     .main-screen::after {
@@ -5962,14 +6024,48 @@ html[data-site-screen] .safari-edge-bottom::after { background:var(--screen-bott
 }
 /* Safari can extend solid fixed backgrounds into its native controls, so
    phones and touch tablets get one root-level strip per edge, coloured by
-   the current screen. Kept outside animated/transformed panels. */
+   the current screen. Kept outside animated/transformed panels.
+   Owner report (2026-12-02): a white band under the status bar while
+   loading, on the bubble screen and while the bubbles fade out. Tested in
+   the iOS 26 simulator: Safari paints each bar in the colour of a visible
+   fixed element at that edge, stretched to the element's lower edge, and
+   follows colour changes live, but only reads the topmost fixed layer at
+   each edge, at least ~10px tall. Any clear full-screen layer above a strip
+   (the closed submit/admin sheets, the footer bubble field, the top fade)
+   froze the bars on the loader's colours. So the strips are real divs,
+   12px, above those layers, in the measured page colour on each screen. */
 @media (max-width:600px), (hover:none) and (pointer:coarse) {
-    .safari-edge::after { content:""; position:fixed; left:0; right:0; pointer-events:none; z-index:0; }
-    .safari-edge-top::after { top:0; height:max(12px,env(safe-area-inset-top)); background:var(--screen-top); }
-    html[data-site-screen="main"] .safari-edge-top::after { height:max(4px,env(safe-area-inset-top)); }
-    .safari-edge-bottom::after { bottom:0; height:max(12px,env(safe-area-inset-bottom)); background:var(--screen-bottom); }
-    html[data-site-screen="loading"] .safari-edge::after,
-    html[data-site-screen="entry"] .safari-edge::after { z-index:10001; }
+    .safari-edge { display:block; position:fixed; left:0; right:0; pointer-events:none; z-index:0; }
+    .safari-edge-top { top:0; height:max(12px,env(safe-area-inset-top)); background-color:var(--screen-top); }
+    .safari-edge-bottom { bottom:0; height:max(12px,env(safe-area-inset-bottom)); background-color:var(--screen-bottom); }
+    html[data-site-screen="loading"] .safari-edge { z-index:10001; }
+    html[data-site-screen="entry"] .safari-edge { z-index:1001; }
+    /* Main: both bars in the pink the owner liked on the top bar (the
+       loader's top colour, which Safari used to keep by accident). The
+       strips sit above the top fade (31) and the full-screen footer bubble
+       layer (34): Safari reads the topmost fixed layer at each edge, and a
+       clear or gradient one there leaves the bar on a stale colour. Popups
+       (1000+) still cover them. */
+    html[data-site-screen="main"] .safari-edge { z-index:35; background-color:#ffeef6; }
+    /* Owner report (2026-12-02): the banner started too low, and the tucked
+       paws met the status bar with a hard cut. Safari can't draw the page
+       behind the time and battery; it only takes this strip's colour. Tested
+       in the iOS 26 simulator: it reads background-color even when that
+       colour is clipped to a zero-height box. So the bar stays pink, while
+       the strip itself only paints a soft pink fade over the real stripes. */
+    html[data-site-screen="main"] .safari-edge-top {
+        height:0;
+        padding-top:max(14px, env(safe-area-inset-top));
+        box-sizing:content-box;
+        background-image:
+            linear-gradient(#ffeef6 0 12%, rgba(255,238,246,.72) 42%, rgba(255,238,246,.22) 74%, rgba(255,238,246,0)),
+            linear-gradient(transparent, transparent);
+        background-clip:border-box, content-box;
+        /* No blur or mask here: with either, Safari stopped reading the
+           strip and left the bar on the bubble screen's mauve. */
+    }
+    /* Keeps the shared 12px height: on this page Safari 26 ignored 4px and
+       8px top strips and left the bar on the bubble-screen colour. */
 }
 /* Shared footer rhythm (tokens live in :root). */
 .main-screen .site-brand-footer {

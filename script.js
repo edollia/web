@@ -2952,9 +2952,11 @@ document.addEventListener("DOMContentLoaded", async function() {
         ) || 0;
         const baseOverflow = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
         // Reserve the entire final viewport before the content starts scrolling.
+        // The compact banner keeps ~14px of stripe above the paw lace, so the
+        // soft top veil (styles.css) fades into stripe, not into the paws.
         const headerArt = document.querySelector('header .header-image');
         let headerTravel = window.innerWidth <= 600 && window.innerHeight > 500
-            ? Math.max(0, Math.round((headerArt?.getBoundingClientRect().height || 0) * 0.81 - 54))
+            ? Math.max(0, Math.round((headerArt?.getBoundingClientRect().height || 0) * 0.81 - 68))
             : 0;
         // The first native scroll segment belongs to the header. Only require
         // genuine content overflow after the final viewport is revealed.
@@ -3237,15 +3239,18 @@ document.addEventListener("DOMContentLoaded", async function() {
 
     document.addEventListener('touchstart', event => {
         const scroller = getOpenPanelScroller();
-        if (!scroller?.contains(event.target)) return;
+        if (!scroller) return;
+        // Any finger on the page holds layout still, even one that starts
+        // on the banner or icons, so nothing re-measures mid-drag.
         panelTouchDown = true;
-        markPanelScrollActivity(scroller);
+        if (scroller.contains(event.target)) markPanelScrollActivity(scroller);
     }, { passive: true, capture: true });
     const releasePanelTouch = event => {
         if (!panelTouchDown || event.touches.length) return;
         panelTouchDown = false;
         // Releasing a finger starts momentum; it does not finish scrolling.
-        armPanelScrollIdle();
+        if (panelScrolling) armPanelScrollIdle();
+        else if (panelFillPending) schedulePanelFillSync({ force: panelFillForcePending });
     };
     document.addEventListener('touchend', releasePanelTouch, { passive: true, capture: true });
     document.addEventListener('touchcancel', releasePanelTouch, { passive: true, capture: true });
@@ -3256,7 +3261,7 @@ document.addEventListener("DOMContentLoaded", async function() {
     }, { passive: true, capture: true });
 
     function deferPanelLayout() {
-        if (!panelScrolling && !document.hidden) return false;
+        if (!panelScrolling && !panelTouchDown && !document.hidden) return false;
         schedulePanelFillSync({ force: true });
         return true;
     }
@@ -3266,14 +3271,14 @@ document.addEventListener("DOMContentLoaded", async function() {
         panelFillPending = true;
         panelFillForcePending ||= force;
         cancelPanelFillWork();
-        if (panelScrolling || document.hidden) return;
+        if (panelScrolling || panelTouchDown || document.hidden) return;
         const scroller = getOpenPanelScroller();
         panelFillTimer = window.setTimeout(() => {
             panelFillTimer = 0;
-            if (panelScrolling || document.hidden || scroller !== getOpenPanelScroller()) return;
+            if (panelScrolling || panelTouchDown || document.hidden || scroller !== getOpenPanelScroller()) return;
             panelFillRaf = window.requestAnimationFrame(() => {
                 panelFillRaf = 0;
-                if (panelScrolling || document.hidden || scroller !== getOpenPanelScroller()) return;
+                if (panelScrolling || panelTouchDown || document.hidden || scroller !== getOpenPanelScroller()) return;
                 const forceSync = panelFillForcePending;
                 panelFillPending = panelFillForcePending = false;
                 appliedViewportBottom = getStableVisibleViewportBottom();
@@ -3452,8 +3457,21 @@ document.addEventListener("DOMContentLoaded", async function() {
     // behind Safari momentum and continue repainting after the gesture ends.
     function setIconsScrollProgress(scrollTop) {
         if (document.body.classList.contains('has-community-composer-collapse')) {
-            if (!iconCollapseTweenRaf) setIconCollapseProgress(1);
-            return;
+            if (iconCollapseTweenRaf) return;
+            const scroller = getOpenPanelScroller();
+            const range = stageRangeFor(scroller);
+            // Owner report (2026-12-02): with ? or the pencil open, scrolling
+            // up bounced fast, because holding the header collapsed wrote the
+            // scroll position back to the stage edge on every frame. Once the
+            // visitor scrolls above that edge, hand the header back to the
+            // normal scroll-linked motion from this same spot instead.
+            if (!(range && scroller.scrollTop < range - 1)) {
+                setIconCollapseProgress(1);
+                return;
+            }
+            document.body.classList.remove('has-community-composer-collapse');
+            document.getElementById('community-hub')?.classList.remove('is-composer-collapsed');
+            paintedCollapseProgress = NaN;
         }
         cancelIconCollapseTween();
         const shell = getActiveMotionShell();
@@ -3608,6 +3626,14 @@ document.addEventListener("DOMContentLoaded", async function() {
     const communityComposerSlot = communityHub?.querySelector('.community-composer-slot');
     const communityWallList = document.getElementById('community-wall-list');
     let openCommunityPosts = null;
+    // Owner rule (2026-12-02): a tap on a wall GIF does nothing. Press and
+    // hold keeps the browser's own link menu, which opens where the GIF came
+    // from; keyboard Enter (click detail 0) still opens it.
+    postsPanel?.addEventListener('click', event => {
+        const media = event.target instanceof Element
+            && event.target.closest('.answer-gif-link, .answer-media-click-target');
+        if (media && event.detail !== 0) event.preventDefault();
+    });
     let postsPanelResizeObserver = null;
     let postsPanelSpaceRaf = 0;
     let postsPanelSpaceForcePending = false;
@@ -3936,8 +3962,44 @@ document.addEventListener("DOMContentLoaded", async function() {
         });
     }
 
+    // x.com / twitter.com post links. X serves GIFs as looping MP4s that a
+    // browser on doll.gg cannot look up from X itself (X only allows its own
+    // embed origin), so ask the public FxTwitter API (open to any site) once
+    // per post, then play the clip like any other video reply. No clip, or
+    // any failure, falls back to the plain "media link".
+    const xPostMediaLookups = new Map();
+    function resolveXPostMedia(id) {
+        if (!xPostMediaLookups.has(id)) {
+            xPostMediaLookups.set(id, fetch(`https://api.fxtwitter.com/status/${encodeURIComponent(id)}`)
+                .then(response => (response.ok ? response.json() : null))
+                .then(data => {
+                    const media = data?.tweet?.media || {};
+                    // Only real clips: FxTwitter can also label a still photo "gif".
+                    const clip = [...(media.videos || []), ...(media.all || [])].find(item =>
+                        /^(?:gif|video|animated_gif)$/i.test(String(item?.type || ''))
+                        && (Number.isFinite(item?.duration) || /\.mp4(?:[?#]|$)/i.test(String(item?.url || '')))
+                        && /^https:\/\//i.test(String(item?.url || '')));
+                    return clip ? clip.url : '';
+                })
+                .catch(() => ''));
+        }
+        return xPostMediaLookups.get(id);
+    }
+
     function resumePostsMediaFrame(frame) {
         frame.querySelectorAll('img.answer-gif, video, iframe').forEach(media => {
+            if (media instanceof HTMLVideoElement && media.dataset.xPost && !media.dataset.postsSrc) {
+                if (media.dataset.xPending === 'true') return;
+                media.dataset.xPending = 'true';
+                resolveXPostMedia(media.dataset.xPost).then(url => {
+                    media.dataset.xPending = '';
+                    if (!media.isConnected) return;
+                    if (!url) { media.dispatchEvent(new Event('error')); return; }
+                    media.dataset.postsSrc = url;
+                    if (frame.dataset.postsMediaNear !== 'false' && shouldPlayPostsMedia()) resumePostsMediaFrame(frame);
+                });
+                return;
+            }
             const src = media.dataset.postsSrc;
             if (src && (!media.getAttribute('src') || media.getAttribute('src') === 'about:blank')) {
                 media.src = src;
@@ -7519,6 +7581,18 @@ document.addEventListener("DOMContentLoaded", async function() {
             return `<a href="${escapeHtml(originalHref)}" target="_blank" rel="nofollow ugc noopener noreferrer" class="answer-gif-link answer-gif-link-small answer-giphy-link"><img data-posts-src="${safeMediaUrl}" alt="GIF reply" class="answer-gif answer-giphy-gif" loading="lazy" referrerpolicy="no-referrer" data-media-url="${safeMediaUrl}"></a>`;
         }
 
+        function getXPostId(url) {
+            const hostname = url.hostname.toLowerCase().replace(/^(?:www|mobile)\./, '');
+            if (!/^(?:x|twitter|fxtwitter|vxtwitter|fixupx|fixvx)\.com$/.test(hostname)) return '';
+            const match = url.pathname.match(/^\/(?:[^/]+|i(?:\/web)?)\/status(?:es)?\/(\d{5,25})(?:\/|$)/i);
+            return match ? match[1] : '';
+        }
+
+        function renderAnswerXPost(postId, href) {
+            const safeHref = escapeHtml(href);
+            return `<span class="answer-video-frame answer-x-frame"><video data-x-post="${escapeHtml(postId)}" data-media-url="${safeHref}" muted loop playsinline preload="none" aria-label="GIF reply"></video><a href="${safeHref}" target="_blank" rel="nofollow ugc noopener noreferrer" class="answer-media-click-target" aria-label="Open GIF"></a></span>`;
+        }
+
         function isDirectAnswerImage(url) {
             return /\.(?:gif|png|jpe?g|webp|avif)(?:$|[?#])/i.test(`${url.pathname}${url.search}${url.hash}`);
         }
@@ -7554,6 +7628,7 @@ document.addEventListener("DOMContentLoaded", async function() {
                 const tenorPostId = parsedUrl ? getTenorPostId(parsedUrl) : '';
                 const giphyPostId = parsedUrl ? getGiphyPostId(parsedUrl) : '';
                 const videoUrl = parsedUrl ? getDirectAnswerVideoUrl(parsedUrl) : '';
+                const xPostId = parsedUrl ? getXPostId(parsedUrl) : '';
                 const answerContainsOnlyThisUrl = String(str).trim() === match;
                 if (tenorPostId) {
                     html += renderAnswerEmbed('Tenor', tenorPostId, href);
@@ -7561,6 +7636,8 @@ document.addEventListener("DOMContentLoaded", async function() {
                     html += renderAnswerEmbed('Giphy', giphyPostId, href);
                 } else if (videoUrl) {
                     html += renderAnswerVideo(videoUrl);
+                } else if (xPostId) {
+                    html += renderAnswerXPost(xPostId, href);
                 } else if (parsedUrl && (isDirectAnswerImage(parsedUrl) || answerContainsOnlyThisUrl)) {
                     html += `<a href="${safeHref}" target="_blank" rel="nofollow ugc noopener noreferrer" class="answer-gif-link"><img data-posts-src="${safeHref}" alt="Image reply" class="answer-gif" loading="lazy" referrerpolicy="no-referrer" data-media-url="${safeHref}"></a>`;
                 } else {
@@ -8072,6 +8149,13 @@ document.addEventListener("DOMContentLoaded", async function() {
                 
                 const requestRun = ++reactionPickerRequestRun;
                 const openGeneration = postsOpenGeneration;
+                if (!likeButton.isConnected || !postsPopup?.classList.contains('active')) return;
+                // Owner report (2026-12-02): the picker lagged behind the tap
+                // because it waited for the visitor lookup and a database
+                // read first. Open it now; that read only marks the visitor's
+                // own reaction, and choosing a face re-checks it anyway.
+                showReactionPickerInternal(likeButton, drawingId, null, likeIcon, null);
+                const picker = currentOpenPicker;
                 try {
                     const ipAddress = await getVisitorIdentity();
                     const { data: existingLike, error: checkError } = await withSubmitDeadline(
@@ -8083,14 +8167,14 @@ document.addEventListener("DOMContentLoaded", async function() {
                     );
                     if (requestRun !== reactionPickerRequestRun
                         || openGeneration !== postsOpenGeneration
-                        || !likeButton.isConnected || !postsPopup?.classList.contains('active')) return;
+                        || currentOpenPicker !== picker || !picker?.isConnected) return;
                     if (checkError && checkError.code !== 'PGRST116') throw checkError;
-                    showReactionPickerInternal(likeButton, drawingId, ipAddress, likeIcon, existingLike?.reaction_type);
+                    const mine = String(existingLike?.reaction_type || '');
+                    picker.querySelectorAll('.reaction-option').forEach(option => {
+                        if (option.dataset.reaction === mine) option.classList.add('current-reaction');
+                    });
                 } catch (error) {
-                    if (requestRun !== reactionPickerRequestRun
-                        || openGeneration !== postsOpenGeneration || !likeButton.isConnected) return;
                     console.error("Error checking existing like:", error);
-                    showSubmitPopup("Couldn't load reactions. Please try again.");
                 }
             };
 
@@ -8569,7 +8653,8 @@ document.addEventListener("DOMContentLoaded", async function() {
     const root = document.documentElement;
     const palettes = {
         loading: ['#ffeef6', '#fff7fb'],
-        entry: ['#fff7fb', '#fcf1f7'],
+        // Measured under the entry blur, which darkens the screen edges.
+        entry: ['#eed7e2', '#fbedf5'],
         main: ['#fcf1f7', '#fcf1f7'],
     };
     let pending = 0;

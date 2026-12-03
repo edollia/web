@@ -757,7 +757,7 @@ var kofiWidgetOverlayFloatingChatBuilder = kofiWidgetOverlayFloatingChatBuilder 
 
         var popupIFrameContainer = document.createElement('div');
         popupIFrameContainer.classList = selectors.popupIframeContainerClass;
-        popupIFrameContainer.style = 'height:100%;position:relative;z-index:2;';
+        popupIFrameContainer.style = 'height:100%;position:relative;z-index:2;border-radius:22px;overflow:hidden;isolation:isolate;';
         popupIFrameContainer.id = popupId + selectors.popupIframeContainerIdSuffix;
 
         popup.appendChild(popupIFrameContainer);
@@ -865,36 +865,42 @@ var kofiWidgetOverlayUtilities = kofiWidgetOverlayUtilities || function () {
         if (!parent) return;
         let loadRun = 0;
         let timer = 0;
+        // Before Nov 2026 Ko-fi filled the whole card. A permanent 64px help
+        // bar was added later and read as clutter (and squared off the card's
+        // bottom). Now the frame fills the card again; retry and the full-site
+        // link appear only inside the loading veil, once loading fails or stalls.
         const status = document.createElement('div');
         status.className = 'doll-kofi-load-state';
         status.setAttribute('role', 'status');
-        status.style.cssText = 'position:absolute;inset:0 0 64px;display:grid;place-content:center;gap:16px;text-align:center;padding:24px;background:#fff7fb;color:#b94d84;font:18px "Comic Sans MS",cursive;z-index:3;border-radius:16px;';
-        const footer = document.createElement('div');
-        footer.className = 'doll-kofi-recovery';
-        footer.style.cssText = 'position:absolute;bottom:0;left:0;right:0;min-height:64px;padding:6px 8px;box-sizing:border-box;display:grid;grid-template-columns:auto auto;align-content:center;align-items:center;justify-content:center;gap:4px 14px;background:#fff7fb;color:#b94d84;font:16px "Comic Sans MS",cursive;z-index:3;';
+        status.style.cssText = 'position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:28px;background:#fff7fb;color:#b94d84;font:17px/1.35 var(--doll-hand,"Trebuchet MS",sans-serif);z-index:3;border-radius:inherit;';
+        const message = document.createElement('span');
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 14px;';
         const retry = document.createElement('button');
         retry.type = 'button';
-        retry.textContent = 'retry';
-        retry.style.cssText = 'font:inherit;color:inherit;background:transparent;border:1px solid #ffd0e5;border-radius:20px;padding:4px 14px;cursor:pointer;';
+        retry.textContent = 'try again';
+        retry.style.cssText = 'font:inherit;color:inherit;background:#fff;border:1px solid #ffc4df;border-radius:999px;padding:6px 18px;cursor:pointer;box-shadow:0 4px 12px rgba(216,68,136,0.12);';
         const link = document.createElement('a');
         link.href = kofiWidgetOverlayConstants.kofiRoot + pageId;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.textContent = 'open full website';
+        link.textContent = 'open on Ko-fi';
         link.style.cssText = 'color:inherit;text-decoration:underline;text-underline-offset:3px;';
-        const hint = document.createElement('span');
-        hint.className = 'doll-kofi-recovery-hint';
-        hint.setAttribute('role', 'status');
-        hint.style.cssText = 'grid-column:1/-1;font-size:12px;line-height:1.2;text-align:center;';
-        footer.append(hint, retry, link);
-        parent.append(status, footer);
+        actions.append(retry, link);
+        parent.append(status);
+        const showTrouble = (text) => {
+            status.hidden = false;
+            status.style.display = 'grid';
+            status.setAttribute('aria-label', text);
+            message.textContent = text;
+            status.replaceChildren(message, actions);
+        };
         const load = () => {
             const run = ++loadRun;
             window.clearTimeout(timer);
             parent.querySelector('iframe')?.remove();
             let receivedLoad = false;
             let receivedError = false;
-            hint.textContent = 'If Ko-fi stays blank, retry or open the full website.';
             status.hidden = false;
             status.style.display = 'grid';
             status.setAttribute('aria-label', 'Loading Ko-fi');
@@ -903,19 +909,16 @@ var kofiWidgetOverlayUtilities = kofiWidgetOverlayUtilities || function () {
             iframe.title = 'Ko-fi support page';
             iframe.referrerPolicy = 'strict-origin-when-cross-origin';
             iframe.allow = 'payment *';
-            iframe.style.cssText = iframeStyle + ';height:calc(100% - 64px);border:0;';
+            iframe.style.cssText = iframeStyle + ';height:100%;border:0;display:block;';
             const fail = () => {
                 if (run !== loadRun || !iframe.isConnected) return;
                 window.clearTimeout(timer);
                 receivedError = true;
-                status.hidden = false;
-                status.style.display = 'grid';
-                status.textContent = 'Ko-fi could not load here. Retry or open the full website below.';
+                showTrouble('Ko-fi could not load here.');
             };
             iframe.addEventListener('load', () => {
                 if (run !== loadRun || !iframe.isConnected) return;
                 // Cross-origin load also fires for blocked/error documents.
-                // Reveal the frame without declaring success; recovery stays usable.
                 receivedLoad = true;
                 if (receivedError) return;
                 status.style.display = 'none';
@@ -923,17 +926,11 @@ var kofiWidgetOverlayUtilities = kofiWidgetOverlayUtilities || function () {
             });
             iframe.addEventListener('error', fail);
             iframe.src = kofiWidgetOverlayConstants.kofiRoot + pageId + '/?hidefeed=true&widget=true&embed=true';
-            // Keep the iframe before the recovery controls in keyboard order.
-            // If the browser skips its document, Tab still reaches Retry and the link.
-            parent.insertBefore(iframe, footer);
+            // Frame first in keyboard order; the veil's buttons follow it.
+            parent.insertBefore(iframe, status);
             timer = window.setTimeout(() => {
                 if (run !== loadRun || !iframe.isConnected) return;
-                hint.textContent = 'Having trouble? Retry or open the full website.';
-                if (!receivedLoad) {
-                    status.hidden = false;
-                    status.style.display = 'grid';
-                    status.textContent = 'Ko-fi is taking a while. Retry or open the full website below.';
-                }
+                if (!receivedLoad) showTrouble('Ko-fi is being slow.');
             }, 8000);
         };
         retry.addEventListener('click', load);

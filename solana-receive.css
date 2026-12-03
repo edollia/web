@@ -3,14 +3,14 @@
 .solana-sheet {
     --sol-ink:#785362;
     box-sizing:border-box;
-    width:min(360px,calc(100vw - 28px));
+    width:min(300px,calc(100vw - 44px));
     max-width:none;
     max-height:calc(100dvh - 28px);
     margin:auto;
-    padding:21px 15px 16px;
+    padding:22px 20px 20px;
     overflow:visible;
     border:1px solid #f0cbdc;
-    border-radius:19px;
+    border-radius:22px;
     background:linear-gradient(120deg,#fffcfd,#ffedf7);
     box-shadow:0 13px 30px #a8608426,inset 0 1px 1px #fff;
     color:var(--sol-ink);
@@ -20,23 +20,27 @@
     overscroll-behavior:contain;
 }
 .solana-sheet::backdrop { background:#f2d8e880; backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px); }
-.solana-sheet[open] { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.08fr); column-gap:13px; align-items:center; animation:solanaSheetIn .24s cubic-bezier(.2,.8,.2,1) both; }
-.solana-sheet .solana-sheet-close { position:absolute; top:5px; right:5px; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:6px; background:none; box-shadow:none; color:#aa748e; cursor:pointer; transition:color .15s,transform .15s; }
-.solana-sheet-close svg { display:block; width:13px; height:13px; }
+/* One tall card like the Ko-fi one: code on top, address under it. The old
+   side-by-side layout read as a flat bar on phones with empty space at right. */
+.solana-sheet[open] { display:grid; grid-template-columns:minmax(0,1fr); row-gap:14px; justify-items:center; animation:solanaSheetIn .24s cubic-bezier(.2,.8,.2,1) both; }
+/* Same round close bubble as the Ko-fi card, sitting on the corner. */
+.solana-sheet .solana-sheet-close { position:absolute; top:-12px; right:-12px; display:grid; place-items:center; width:36px; height:36px; padding:0; border:1px solid #ff93c59e; border-radius:999px; background:#ffeef7f5; box-shadow:0 8px 18px #d24b8e38,inset 0 1px 0 #fffffff2; color:#b94d84; cursor:pointer; transition:color .15s,transform .15s; }
+.solana-sheet .solana-sheet-close::after { content:""; position:absolute; inset:-4px; }
+.solana-sheet-close svg { display:block; width:12px; height:12px; }
 .solana-sheet-close:hover { color:#7f4867; }
-.solana-code-paper { position:relative; grid-column:1; width:100%; height:auto; aspect-ratio:1; margin:0; padding:4px; background:#fff; border:1px solid #efdbe6; border-radius:11px; box-shadow:0 1px 3px #a86b890d; }
+.solana-code-paper { position:relative; grid-column:1; width:min(100%,210px); height:auto; aspect-ratio:1; margin:0; padding:4px; background:#fff; border:1px solid #efdbe6; border-radius:11px; box-shadow:0 1px 3px #a86b890d; }
 .solana-code { display:block; width:100%; height:100%; }
 .solana-code svg { display:block; width:100%; height:100%; }
 .solana-code path { fill:#785362; }
 .solana-sheet .solana-copy {
-    position:relative; grid-column:2; box-sizing:border-box; display:grid; grid-template-columns:minmax(0,1fr) 17px; align-items:center; gap:7px;
-    width:100%; min-height:65px; padding:8px 9px; border:1px dashed #ebcfde; border-radius:11px;
+    position:relative; grid-column:1; box-sizing:border-box; display:grid; grid-template-columns:minmax(0,1fr) 17px; align-items:center; gap:7px;
+    width:100%; min-height:58px; padding:9px 11px; border:1px dashed #ebcfde; border-radius:11px;
     background:#fff8fcb8; box-shadow:none; text-align:left; color:var(--sol-ink); cursor:pointer;
     -webkit-tap-highlight-color:transparent; transition:background .18s,border-color .18s,box-shadow .18s;
 }
 .solana-copy:hover { background:#ffedf7; border-color:#cd8caf; }
 .solana-copy:active { transform:scale(.987); }
-.solana-wallet-value { font:10.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; overflow-wrap:anywhere; user-select:text; transition:opacity .14s; }
+.solana-wallet-value { font:11.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; overflow-wrap:anywhere; user-select:text; transition:opacity .14s; }
 .solana-copy-glyph { color:#ac7291; }
 .solana-copy-glyph svg { width:17px; height:17px; display:block; }
 .solana-copy-status { position:absolute; left:12px; right:36px; top:50%; transform:translateY(-50%); font:500 13px/1.4 var(--doll-hand,"Comic Sans MS","Trebuchet MS",cursive); text-align:center; opacity:0; pointer-events:none; color:#9f507d; }
@@ -53,6 +57,9 @@
 @media(max-height:330px) {
     .solana-sheet { width:min(380px,calc(100vw - 28px)); padding:13px 15px; }
     .solana-code-paper { width:min(148px,calc(100dvh - 60px),100%); justify-self:center; }
+    /* Too short to stack: keep code and address side by side. */
+    .solana-sheet[open] { grid-template-columns:minmax(0,1fr) minmax(0,1.08fr); column-gap:13px; align-items:center; }
+    .solana-sheet .solana-copy { grid-column:2; }
 }
 @media(prefers-reduced-motion:reduce) {
     .solana-sheet[open],.solana-copy.is-copied { animation:none; }
