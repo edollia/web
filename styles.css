@@ -149,50 +149,63 @@ canvas {
 
     /* A phone on its side. Owner report (2026-12-02): stacked, the banner
        and icons filled Safari's ~270px landscape page and the open panel got
-       no height at all. Two columns instead: the banner rests on the left,
-       the icons, panel and footer use the full height on the right. */
+       no height at all; a floating banner card on the left looked wrong too.
+       Now the awning hangs from the top of a left column exactly as it does
+       from the top of a phone, the icons sit under its paws, and the panel
+       and footer use the full height of the right column. */
     body { max-width: none; }
 
     html .main-screen {
-        --land-left: 40vw;
+        --land-left: 42vw;
+        /* Art width; 11.9% of it is the striped margin kept above the screen
+           edge, the same share portrait hides with translateY(-48px). */
+        --land-art: min(calc(var(--land-left) - env(safe-area-inset-left, 0px)), 380px);
         box-sizing: border-box;
         padding-left: var(--land-left);
         padding-right: env(safe-area-inset-right);
-        padding-top: 14px;
+        padding-top: 4px;
     }
 
     html .main-screen header {
         position: fixed;
-        inset: 0 auto 0 0;
-        width: var(--land-left);
+        top: 0;
+        left: env(safe-area-inset-left, 0px);
+        width: var(--land-art);
         margin: 0;
-        padding-left: env(safe-area-inset-left);
-        box-sizing: border-box;
-        display: flex;
-        align-items: center;
-        justify-content: center;
         z-index: 10;
         animation-name: slideDownLandscape;
     }
 
     html .main-screen header .header-image {
-        width: min(88%, 360px);
+        width: 100%;
         height: auto;
-        max-height: 78vh;
-        object-fit: contain;
-        /* On its own the art's top edge read as a cut-out rectangle. */
-        -webkit-mask-image: linear-gradient(transparent, #000 22%);
-        mask-image: linear-gradient(transparent, #000 22%);
     }
+
+    html .main-screen .button-group {
+        position: fixed;
+        left: env(safe-area-inset-left, 0px);
+        width: var(--land-art);
+        top: calc(var(--land-art) * 0.42 - 8px);
+        margin: 0;
+        z-index: 11;
+    }
+
+    /* Nothing sits above the panel here, so it starts at the top. Portrait
+       pulls open panels 14px up under the icon strip; here they keep that
+       room for the :3 ?/pencil pill, which sits above its panel. */
+    html .main-screen .toggle-container { min-height: 0; }
+    html .main-screen .content-area { --open-surface-top: 10px; }
 }
 
 @keyframes slideDownLandscape {
-    0% { transform: translateY(-24px); opacity: 0; }
-    100% { transform: translateY(0); opacity: 1; }
+    0% { transform: translateY(-100%); animation-timing-function: cubic-bezier(0.33, 0, 0.25, 1); }
+    68% { transform: translateY(calc(var(--land-art) * -0.119)); animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1); }
+    84% { transform: translateY(calc(var(--land-art) * -0.119 - 5px)); animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1); }
+    100% { transform: translateY(calc(var(--land-art) * -0.119)); }
 }
 
 @media screen and (max-height: 500px) and (orientation: landscape) and (prefers-reduced-motion: reduce) {
-    html .main-screen header { animation: none; transform: none; }
+    html .main-screen header { animation: none; transform: translateY(calc(var(--land-art) * -0.119)); }
 }
 
 .loading-screen {
@@ -358,17 +371,19 @@ canvas {
 header {
     position: relative;
     margin-bottom: -44px;
-    animation: slideDown 0.75s ease forwards;
+    animation: slideDown 0.95s linear forwards;
 }
 
-/* Owner report (2026-12-02): a blank band flashed above the banner right
-   after the bubbles popped. The drop used to dip to 0px, 48px below the
-   resting place, uncovering bare pink under the status bar. It now settles
-   with a small 10px give that stays inside the hidden striped margin. */
+/* 2026-12-03, owner: the drop reads like a shop awning coming down, keep it,
+   but the old bounce dipped below the resting place and opened an empty band
+   above the banner. Now it unrolls solid in one long easing, lands exactly at
+   rest, then gives a small spring upward (which hides more stripe margin and
+   can never open a gap) before settling. Easing lives in the keyframes. */
 @keyframes slideDown {
-    0% { transform: translateY(-100%) rotate(0deg); opacity: 0; }
-    55% { opacity: 0.6; transform: translateY(-38px) rotate(0deg); }
-    100% { transform: translateY(-48px) rotate(0deg); opacity: 1; }
+    0% { transform: translateY(-100%); animation-timing-function: cubic-bezier(0.33, 0, 0.25, 1); }
+    68% { transform: translateY(-48px); animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1); }
+    84% { transform: translateY(-54px); animation-timing-function: cubic-bezier(0.4, 0, 0.4, 1); }
+    100% { transform: translateY(-48px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1074,147 +1089,69 @@ button {
     }
 }
 
-.drawing-controls {
-    display: flex;
-    gap: 11px;
-    margin-bottom: 8px;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    max-width: 240px;
-    margin-left: auto;
-    margin-right: auto;
-    padding: 0;
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-}
-
-.drawing-controls button {
-    background: var(--glass-pink-control);
-    border: none;
-    padding: 6px 10px;
-    border-radius: 999px;
-    color: rgba(101, 91, 96, 0.8);
-    font-weight: bold;
-    cursor: pointer;
-    transition: transform var(--t-press) var(--ease-out), color var(--t-fade) ease, box-shadow var(--t-fade) ease;
-    box-shadow: var(--glass-pink-shadow-small);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 32px;
-    min-width: 32px;
-    font-size: 12px;
-    flex-shrink: 0;
-}
-
-.drawing-controls button:hover {
-    transform: scale(1.05);
-    background: linear-gradient(to right, #ffdbee, #fdeef5);
-    color: rgba(101, 91, 96, 0.86);
-}
-
+/* Pen size: a thin pink wedge (thin on the left, thick on the right) with
+   a thumb in the current ink. */
 #brush-size {
-    background: var(--glass-pink-control);
-    border: 1px solid var(--glass-pink-line-soft);
-    border-radius: 999px;
-    padding: 5px 10px;
-    height: 32px;
-    width: 94px;
+    width: 78px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 78 10' preserveAspectRatio='none'%3E%3Cpath d='M2 4.4 76 .8a4.2 4.2 0 0 1 0 8.4L2 5.6a.6.6 0 0 1 0-1.2Z' fill='rgb(255,190,218)'/%3E%3C/svg%3E") center / 100% 10px no-repeat;
+    box-shadow: none;
     cursor: pointer;
+    outline: none;
     -webkit-appearance: none;
     -moz-appearance: none;
     appearance: none;
-    outline: none;
-    transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-fade) ease;
-    box-shadow: var(--glass-pink-shadow-small);
+    touch-action: none;
     flex-shrink: 0;
 }
 
-#brush-size:hover {
-    transform: scale(1.02);
-    background: linear-gradient(to right, #ffdbee, #fdeef5);
+#brush-size::-webkit-slider-runnable-track {
+    height: 26px;
+    background: transparent;
+    border: 0;
 }
 
-/* Webkit browsers (Chrome, Safari) */
 #brush-size::-webkit-slider-thumb {
     -webkit-appearance: none;
     width: 18px;
     height: 18px;
+    margin-top: 4px;
+    border: 2.5px solid #fff;
     border-radius: 50%;
-    background: #ff91c6;
+    background: var(--ink, #4a3a42);
+    box-shadow: 0 0 0 1px rgba(126, 82, 103, 0.28), 0 2px 4px rgba(0, 0, 0, 0.16);
     cursor: pointer;
-    border: 2px solid white;
-    box-shadow: 0 2px 5px rgba(255, 145, 198, 0.28);
     transition: transform var(--t-press) var(--ease-out);
 }
 
-#brush-size::-webkit-slider-thumb:hover,
-#brush-size::-webkit-slider-thumb:active {
-    transform: scale(1.2);
-    background: #ff7fbc;
-}
-
-/* Firefox support */
-#brush-size::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: #ff91c6;
-    cursor: pointer;
-    border: 2px solid white;
-    box-shadow: 0 2px 5px rgba(255, 145, 198, 0.28);
-    -moz-appearance: none;
-    appearance: none;
+#brush-size:active::-webkit-slider-thumb {
+    transform: scale(1.15);
 }
 
 #brush-size::-moz-range-track {
-    height: 4px;
+    height: 26px;
     background: transparent;
-    border-radius: 20px;
+    border: 0;
 }
 
-#color-picker {
-    background: var(--glass-pink-control);
-    border: 1px solid var(--glass-pink-line-soft);
+#brush-size::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border: 2.5px solid #fff;
     border-radius: 50%;
-    padding: 2px;
-    width: 32px;
-    height: 32px;
+    background: var(--ink, #4a3a42);
+    box-shadow: 0 0 0 1px rgba(126, 82, 103, 0.28), 0 2px 4px rgba(0, 0, 0, 0.16);
     cursor: pointer;
-    outline: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
-    box-shadow: var(--glass-pink-shadow-small);
-    transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-fade) ease;
-    flex-shrink: 0;
 }
 
-#color-picker:hover {
-    transform: scale(1.05);
-    background: linear-gradient(to right, #ffdbee, #fdeef5);
-}
-
-/* Webkit browsers (Chrome, Safari) */
-#color-picker::-webkit-color-swatch-wrapper {
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-}
-
-#color-picker::-webkit-color-swatch {
-    border: none;
-    border-radius: 50%;
-}
-
-/* Firefox */
-#color-picker::-moz-color-swatch {
-    border: none;
-    border-radius: 50%;
+#brush-size:focus-visible {
+    outline: 2px solid rgba(216, 69, 125, 0.7);
+    outline-offset: 2px;
+    border-radius: 999px;
 }
 
 #send-drawing,
@@ -2223,15 +2160,15 @@ body.has-posts-panel-open .button-group {
 }
 
 .main-screen.ui-ready .dwl-icons-row > * {
-    animation: iconButtonSettle 0.42s cubic-bezier(0.2, 0.88, 0.28, 1.08) both;
+    animation: iconButtonSettle 0.5s cubic-bezier(0.22, 0.8, 0.3, 1) both;
 }
 
 .main-screen.ui-ready .dwl-icons-row > *:nth-child(2) {
-    animation-delay: 0.06s;
+    animation-delay: 0.1s;
 }
 
 .main-screen.ui-ready .dwl-icons-row > *:nth-child(3) {
-    animation-delay: 0.12s;
+    animation-delay: 0.2s;
 }
 
 .email-button,
@@ -3828,14 +3765,45 @@ body.first-visit-tour-active .tour-highlight-target {
     max-width: 114px;
 }
 
+/* 2026-12-03, owner: after the banner, the rest arrives in order, softly.
+   Links, wishes and :3 rise out of a light blur one by one (the softer
+   iconButtonSettle below, 0.1s apart), then on first arrival only
+   (.is-arriving, removed again by script) the link cards follow top to
+   bottom. Blur and lift are set only on the first frame, so each card
+   ends on its own filter and transforms. */
+.main-screen.is-arriving .social-links-shell.active:not(.is-loading) .social-links-panel > * {
+    animation: entryArriveIn 0.46s cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
+}
+
+.main-screen.is-arriving .social-links-shell.active:not(.is-loading) .social-links-panel > :nth-child(2) { animation-delay: 0.07s; }
+.main-screen.is-arriving .social-links-shell.active:not(.is-loading) .social-links-panel > :nth-child(3) { animation-delay: 0.14s; }
+.main-screen.is-arriving .social-links-shell.active:not(.is-loading) .social-links-panel > :nth-child(4) { animation-delay: 0.21s; }
+.main-screen.is-arriving .social-links-shell.active:not(.is-loading) .social-links-panel > :nth-child(5) { animation-delay: 0.28s; }
+.main-screen.is-arriving .social-links-shell.active:not(.is-loading) .social-links-panel > :nth-child(n+6) { animation-delay: 0.35s; }
+
+@keyframes entryArriveIn {
+    0% {
+        opacity: 0;
+        transform: translateY(10px);
+        filter: blur(3px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .main-screen.is-arriving .social-links-panel > * {
+        animation: none;
+    }
+}
+
 @keyframes iconButtonSettle {
     0% {
         opacity: 0;
-        transform: translateY(7px) scale(0.94);
+        transform: translateY(9px) scale(0.95);
+        filter: blur(3px);
     }
     70% {
         opacity: 1;
-        transform: translateY(-1px) scale(1.025);
+        transform: translateY(-1px) scale(1.015);
     }
     100% {
         opacity: 1;
@@ -4357,46 +4325,6 @@ body.first-visit-tour-active .tour-highlight-target {
     background: linear-gradient(180deg, rgba(255, 199, 228, 0.98), rgba(255, 152, 202, 0.94)) !important;
     transform: translateY(-1px);
     outline: none;
-}
-
-.ask-deco {
-    position: absolute;
-    z-index: 2;
-    color: rgba(255, 132, 187, 0.76);
-    font-family: "Comic Sans MS", "Trebuchet MS", sans-serif;
-    line-height: 1;
-    pointer-events: none;
-}
-
-.ask-sparkle-left {
-    top: 30px;
-    left: 8px;
-    font-size: 14px;
-}
-
-.ask-sparkle-right {
-    top: 20px;
-    right: 17px;
-    font-size: 19px;
-}
-
-.ask-heart-right {
-    right: 14px;
-    bottom: 42px;
-    color: rgba(255, 132, 187, 0.76);
-    font-family: var(--doll-hand);
-    font-size: 17px;
-    transform: rotate(11deg);
-}
-
-.ask-corner-mascot {
-    position: absolute;
-    right: -14px;
-    bottom: -12px;
-    width: 70px;
-    height: auto;
-    z-index: 3;
-    pointer-events: none;
 }
 
 /* Posts Popup Styles */
@@ -5644,6 +5572,71 @@ body.has-community-hub-open #action-menu-button.open .action-options {
     z-index: 1;
 }
 
+/* 2026-12-03, owner picked mockup A ("wall-note twins"): the ask box is the
+   same pinned question note it becomes on the wall (faint stripes, 4px
+   corners, pin, a slight tilt), with no glassy card, dashed line, rule,
+   sparkles, heart or bunny. The Send row sits under the note. The top
+   padding leaves room for the pin inside the slot's clipping. */
+.community-hub .ask-form-container,
+.community-hub .ask-form-container[style*="block"] {
+    width: min(100%, 236px);
+    min-height: 0;
+    padding: 12px 0 8px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.community-hub .ask-form-container::before,
+.community-hub .ask-form-container::after {
+    display: none;
+}
+
+.ask-paper {
+    position: relative;
+    padding: 16px 12px 10px;
+    border: 1px solid rgba(255, 180, 212, 0.42);
+    border-radius: 4px;
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.74)),
+        repeating-linear-gradient(90deg, rgba(255, 231, 242, 0.32) 0 10px, rgba(255, 250, 253, 0.32) 10px 20px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.13);
+    transform: rotate(-1.6deg);
+}
+
+.ask-paper::before {
+    content: '';
+    position: absolute;
+    top: var(--pin-top);
+    left: 50%;
+    z-index: 3;
+    width: var(--pin-size);
+    height: var(--pin-size);
+    border-radius: 50%;
+    background: var(--pin-fill);
+    box-shadow: var(--pin-shadow);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.community-hub .ask-paper #ask-textarea {
+    height: 64px;
+    padding: 4px 6px 0;
+    color: rgba(82, 75, 80, 0.84);
+}
+
+.community-hub .ask-paper #ask-textarea::placeholder {
+    color: rgba(82, 75, 80, 0.5);
+}
+
+.community-hub .ask-form-container .ask-footer {
+    position: static;
+    margin: 12px 6px 0;
+}
+
 .community-hub .drawing-widget,
 .community-hub .drawing-widget.active {
     position: absolute;
@@ -5676,50 +5669,333 @@ body.has-community-hub-open #action-menu-button.open .action-options {
     transition-delay: 0s;
 }
 
+/* 2026-12-06, owner picked doodle option 1 ("drawing note"): the canvas is
+   the white pinned note it becomes on the wall (8px corners, pin, slight
+   tilt). The canvas itself is turned back straight, so lines land exactly
+   under the finger. Under it, one row: undo (hold to clear), two inks, a +
+   that opens a colour strip for any colour, and the pen-size wedge. The
+   colour strip floats over the note, so the box never changes height. */
+.community-hub .drawing-widget,
+.community-hub .drawing-widget.active {
+    width: min(100%, 268px);
+}
+
 .community-hub .canvas-container {
     position: relative;
     width: 100%;
-    /* The ask card's paper: pink rim, soft stripes and a dashed inner line,
-       so the two composers read as a pair. */
-    padding: 15px 16px 14px;
-    border: 2px solid rgba(255, 171, 205, 0.54);
-    border-radius: 18px;
-    background:
-        linear-gradient(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.72)),
-        repeating-linear-gradient(90deg, rgba(255, 231, 242, 0.42) 0 12px, rgba(255, 250, 253, 0.42) 12px 24px);
-    box-shadow: 0 6px 18px rgba(255, 174, 211, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.82);
+    padding: 12px 0 6px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
 }
 
-.community-hub .canvas-container::before {
-    position: absolute;
-    inset: 7px;
-    border: 1.5px dashed rgba(255, 180, 212, 0.58);
-    border-radius: 14px;
+.doodle-sheet {
+    position: relative;
+    width: 100%;
+    padding: 4px;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+    rotate: 1.4deg;
+}
+
+.doodle-sheet::before {
     content: '';
+    position: absolute;
+    top: var(--pin-top);
+    left: 50%;
+    z-index: 3;
+    width: var(--pin-size);
+    height: var(--pin-size);
+    border-radius: 50%;
+    background: var(--pin-fill);
+    box-shadow: var(--pin-shadow);
+    transform: translateX(-50%);
     pointer-events: none;
 }
 
-/* Sized to the canvas (240px) plus the card's rim, like the ask card. */
-.community-hub .drawing-widget,
-.community-hub .drawing-widget.active {
-    width: min(100%, 280px);
-}
-
-.community-hub .drawing-controls {
-    gap: 8px;
-    margin-bottom: 3px;
-}
-
-.community-hub #drawing-canvas {
+.community-hub .doodle-sheet #drawing-canvas {
     display: block;
-    width: min(100%, 240px);
+    width: 100%;
     height: auto;
     aspect-ratio: 330 / 230;
-    margin: 6px 0;
+    margin: 0;
+    border: 0;
+    border-radius: 4px;
+    box-shadow: none;
+    rotate: -1.4deg;
+}
+
+.doodle-tools {
+    --ink: #4a3a42;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 14px 0 12px;
+}
+
+.doodle-sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(255, 170, 205, 0.6);
+}
+
+.doodle-colours {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.doodle-tools #undo-button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgba(255, 180, 212, 0.6);
+    border-radius: 50%;
+    background: #fff;
+    color: rgba(126, 82, 103, 0.8);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: opacity var(--t-fade) ease, transform var(--t-press) var(--ease-out);
+}
+
+.doodle-tools #undo-button svg {
+    position: relative;
+    z-index: 1;
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+    /* Safari once dropped the arrow after the button's fade; its own
+       layer keeps it painted. */
+    transform: translateZ(0);
+}
+
+/* Holding undo fills it with pink; when full, the note is cleared. */
+.doodle-tools #undo-button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: rgba(255, 141, 196, 0.38);
+    transform: scale(0);
+    transition: transform 0.16s ease;
+}
+
+.doodle-tools #undo-button.is-holding::after {
+    transform: scale(1);
+    transition: transform 0.65s linear;
+}
+
+.doodle-tools #undo-button:active {
+    transform: scale(0.94);
+}
+
+.doodle-tools #undo-button.is-spent {
+    opacity: 0.45;
+}
+
+.doodle-dot,
+.doodle-own {
+    position: relative;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(126, 82, 103, 0.22), 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.doodle-dot {
+    background: var(--dot);
+}
+
+/* Bigger invisible hit area for fingers. */
+.doodle-dot::before,
+.doodle-own::before {
+    content: '';
+    position: absolute;
+    inset: -6px -4px;
+}
+
+.doodle-own {
+    background: var(--own, #fff);
+}
+
+.doodle-own::after {
+    content: '+';
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: rgba(126, 82, 103, 0.82);
+    font: 700 14px/1 var(--doll-hand);
+    pointer-events: none;
+}
+
+.doodle-own.is-set::after {
+    content: none;
+}
+
+.doodle-dot.is-on,
+.doodle-own.is-on {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 2px rgba(216, 68, 136, 0.8), 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.doodle-own[aria-expanded="true"] {
+    box-shadow: 0 0 0 2px rgba(216, 68, 136, 0.8), 0 0 0 5px rgba(255, 190, 218, 0.45);
+}
+
+.doodle-palette {
+    --own-hue: 330;
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    z-index: 4;
+    display: grid;
+    gap: 12px;
+    width: 212px;
+    padding: 12px 14px;
+    border: 1px solid rgba(255, 180, 212, 0.55);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-50%, 5px) scale(0.97);
+    transform-origin: 50% 100%;
+    transition: opacity 0.16s ease, transform 0.2s var(--ease-out), visibility 0s linear 0.2s;
+}
+
+.doodle-palette.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(-50%, 0) scale(1);
+    transition-delay: 0s;
+}
+
+.doodle-strip {
+    position: relative;
+    height: 18px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    cursor: pointer;
+    touch-action: none;
+    outline: none;
+}
+
+.doodle-strip:focus-visible {
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 0 0 2px rgba(216, 69, 125, 0.7);
+}
+
+.doodle-hue {
+    background: linear-gradient(90deg,
+        hsl(0, 85%, 60%), hsl(45, 90%, 58%), hsl(90, 70%, 50%), hsl(150, 70%, 46%),
+        hsl(195, 80%, 52%), hsl(240, 80%, 66%), hsl(290, 75%, 62%), hsl(330, 85%, 64%), hsl(360, 85%, 60%));
+}
+
+.doodle-shade {
+    background: linear-gradient(90deg,
+        hsl(var(--own-hue), 85%, 10%), hsl(var(--own-hue), 85%, 49%), hsl(var(--own-hue), 85%, 88%));
+}
+
+.doodle-strip-knob {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--at, 0.5) * 100%);
+    width: 22px;
+    height: 22px;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: var(--knob, transparent);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
 }
 
 .community-hub #send-drawing {
-    margin-top: 3px;
+    margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .doodle-palette,
+    .doodle-dot,
+    .doodle-own {
+        transition: none;
+    }
+}
+
+/* Phone on its side (2026-12-06): Safari leaves ~270px, too short for the
+   note, the tools and Send stacked. The note sits on the left and the tools
+   and Send stack beside it, so all of it fits without scrolling. The colour
+   strip then floats over the middle of the note. */
+@media screen and (max-height: 500px) and (orientation: landscape) {
+    .community-hub .drawing-widget,
+    .community-hub .drawing-widget.active {
+        width: min(100%, 360px);
+    }
+
+    .community-hub .canvas-container {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 128px;
+        grid-template-areas: "sheet tools" "sheet send";
+        align-content: center;
+        column-gap: 14px;
+        row-gap: 12px;
+        padding: 10px 2px 6px;
+    }
+
+    .community-hub .doodle-sheet {
+        grid-area: sheet;
+        align-self: center;
+    }
+
+    .community-hub .doodle-tools {
+        grid-area: tools;
+        position: static;
+        flex-wrap: wrap;
+        align-self: end;
+        gap: 12px 6px;
+        margin: 0;
+    }
+
+    .community-hub .doodle-tools .doodle-sep {
+        display: none;
+    }
+
+    .community-hub .doodle-tools #brush-size {
+        flex: 0 0 100%;
+    }
+
+    .community-hub #send-drawing {
+        grid-area: send;
+        align-self: start;
+        width: 100%;
+        padding: 6px 8px;
+    }
+
+    .community-hub .doodle-palette {
+        top: 50%;
+        bottom: auto;
+        left: calc((100% - 142px) / 2);
+        width: min(212px, calc(100% - 150px));
+        transform: translate(-50%, calc(-50% + 5px)) scale(0.97);
+        transform-origin: 50% 50%;
+    }
+
+    .community-hub .doodle-palette.is-open {
+        transform: translate(-50%, -50%) scale(1);
+    }
 }
 
 .community-wall-title {
@@ -5886,7 +6162,7 @@ body.has-community-hub-open #action-menu-button.open .action-options {
 /* Keyboard focus only (never shown for taps or clicks): one soft pink ring
    for the controls whose own focus style was faint or the browser's blue. */
 :is(.social-links-tip, #send-question, .community-create-tab, #undo-button,
-    #clear-canvas, #send-drawing, .answer-gif-link, .like-button,
+    .doodle-dot, .doodle-own, #send-drawing, .answer-gif-link, .like-button,
     .reaction-option):focus-visible {
     outline: 2px solid rgba(216, 69, 125, 0.7);
     outline-offset: 3px;
@@ -6182,14 +6458,14 @@ body.is-panel-scroll-busy .doll-wishlist-item.dwl-paw-boop .doll-wishlist-cart-b
         animation-range:0px var(--dwl-motion-range);
     }
     body.has-dwl-scroll-motion .main-screen.ui-ready .dwl-icons-row > .icon-container {
-        animation:iconButtonSettle .42s cubic-bezier(.2,.88,.28,1.08) both,
+        animation:iconButtonSettle .5s cubic-bezier(.22,.8,.3,1) both,
             navIconGather 1ms var(--dwl-collapse-easing) both;
         animation-delay:var(--icon-entry-delay,0s),0s;
         animation-timeline:auto,var(--nav-scroll-timeline);
         animation-range:normal,0px var(--dwl-motion-range);
     }
-    .dwl-icons-row > .icon-container:nth-child(2) { --icon-entry-delay:.06s; }
-    .dwl-icons-row > .icon-container:nth-child(3) { --icon-entry-delay:.12s; }
+    .dwl-icons-row > .icon-container:nth-child(2) { --icon-entry-delay:.1s; }
+    .dwl-icons-row > .icon-container:nth-child(3) { --icon-entry-delay:.2s; }
     body.has-dwl-scroll-motion .dwl-icons-row .dwl-icon-name {
         animation:navLabelFade 1ms linear both;
         animation-timeline:var(--nav-scroll-timeline);
@@ -6199,7 +6475,7 @@ body.is-panel-scroll-busy .doll-wishlist-item.dwl-paw-boop .doll-wishlist-cart-b
 /* The composer also uses the direct leaf values for its no-scroll morph. */
 body.has-community-composer-collapse .main-screen.ui-ready .dwl-icons-row > .icon-container {
     animation-name:iconButtonSettle;
-    animation-duration:.42s;
+    animation-duration:.5s;
     animation-delay:var(--icon-entry-delay,0s);
     animation-timeline:auto;
     animation-range:normal;

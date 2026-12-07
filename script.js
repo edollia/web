@@ -2531,6 +2531,9 @@ document.addEventListener("DOMContentLoaded", async function() {
     let entryBubbleHintShown = false;
     if (popup) popup.style.display = "flex";
 
+    // Owner pick (2026-12-03): the striped banner keeps its drop, like a shop
+    // awning coming down, but it now starts as the blur lifts instead of after
+    // a second of empty pink; the icons and the link cards follow softly.
     function dismissEntryGate(trigger = null) {
         if (!popup || entryDismissalInProgress) return;
         entryDismissalInProgress = true;
@@ -2545,25 +2548,32 @@ document.addEventListener("DOMContentLoaded", async function() {
         trigger?.classList.add('is-pressed');
 
         setTimeout(() => {
+            const mainScreen = document.getElementById("main-screen");
+            if (mainScreen) {
+                mainScreen.classList.remove('ui-ready', 'note-ready');
+                mainScreen.style.display = "block";
+                mainScreen.removeAttribute('aria-hidden');
+                mainScreen.inert = false;
+                // First arrival only: the icons and the link cards come in
+                // one after another, top to bottom, then the class leaves so
+                // later opens keep their usual motion.
+                mainScreen.classList.add('is-arriving');
+                setTimeout(() => mainScreen.classList.remove('is-arriving'), 2600);
+                setTimeout(() => mainScreen.classList.add('ui-ready'), 560);
+                setTimeout(() => {
+                    mainScreen.classList.add('note-ready');
+                    window.dollOpenLinksHome?.({ playSound: false });
+                    scheduleFirstVisitTour();
+                }, 820);
+            }
+            // Safari tints its top bar from the top fixed layer; a fading
+            // popup kept it mauve over the dropping banner (an "empty band"
+            // above it). At this moment the blur has only plain pink behind
+            // it (banner still above the screen, icons not shown yet), so
+            // removing it at once is invisible and frees the bar colour.
             popup.style.opacity = 0;
-            setTimeout(() => {
-                popup.style.display = "none";
-                const mainScreen = document.getElementById("main-screen");
-                if (mainScreen) {
-                    mainScreen.style.display = "block";
-                    mainScreen.removeAttribute('aria-hidden');
-                    mainScreen.inert = false;
-                    mainScreen.classList.remove('ui-ready', 'note-ready');
-                    setTimeout(() => mainScreen.classList.add('ui-ready'), 780);
-                    setTimeout(() => {
-                        mainScreen.classList.add('note-ready');
-                        window.dollOpenLinksHome?.({ playSound: false });
-                        scheduleFirstVisitTour();
-                    }, 1080);
-                }
-
-            }, 500);
-        }, trigger ? 420 : 80);
+            popup.style.display = "none";
+        }, trigger ? 420 : 0);
     }
 
     function clearEntryBubbles() {
@@ -2712,7 +2722,8 @@ document.addEventListener("DOMContentLoaded", async function() {
 
         if (isFinalEntryBubble) {
             entryBubbleField.inert = true;
-            window.setTimeout(() => dismissEntryGate(), 620);
+            // A short beat lets the last burst read before the banner drops.
+            window.setTimeout(() => dismissEntryGate(), 220);
         }
     }
 
@@ -2982,7 +2993,10 @@ document.addEventListener("DOMContentLoaded", async function() {
         // content length. Require real overflow in the final viewport too.
         // A near-fitting list should scroll normally, rather than snapping the
         // entire menu into a pill over a one- or two-pixel adaptive reveal.
-        if (!(baseHeight > 0 && distance >= 24 && finalOverflow > 1)) {
+        // Phone on its side: the icons have their own column beside the
+        // panel (styles.css), so there is nothing above the panel to tuck.
+        const sideBySide = window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches;
+        if (sideBySide || !(baseHeight > 0 && distance >= 24 && finalOverflow > 1)) {
             document.querySelector('.main-screen')?.classList.remove('has-retracting-header');
             document.querySelector('.main-screen')?.style.setProperty('--header-travel', '0px');
             refreshPanelScrollExtent(scroller);
@@ -3689,7 +3703,11 @@ document.addEventListener("DOMContentLoaded", async function() {
 
     function measureCommunityComposerHeight(mode) {
         const pane = getCommunityComposerPane(mode);
-        const minimum = COMMUNITY_COMPOSER_MIN_HEIGHTS[mode] || 0;
+        // Phone on its side: the doodle note sits beside its tools
+        // (styles.css), so the portrait doodle minimum would leave a gap.
+        const sideBySide = mode === 'doodle'
+            && window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches;
+        const minimum = sideBySide ? 120 : COMMUNITY_COMPOSER_MIN_HEIGHTS[mode] || 0;
         return pane ? Math.max(minimum, Math.ceil(pane.offsetHeight)) : minimum;
     }
 
@@ -6890,10 +6908,20 @@ document.addEventListener("DOMContentLoaded", async function() {
             }
             drawingHistory.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
             if (drawingHistory.length > MAX_DRAWING_HISTORY_STATES) {
-                drawingHistory.splice(0, drawingHistory.length - MAX_DRAWING_HISTORY_STATES);
+                // Keep the first state: undoing far enough always returns to the start.
+                drawingHistory.splice(1, drawingHistory.length - MAX_DRAWING_HISTORY_STATES);
             }
             historyIndex = drawingHistory.length - 1;
             persistDrawingDraft();
+            updateUndoState();
+        }
+
+        function updateUndoState() {
+            const undo = document.getElementById("undo-button");
+            if (!undo) return;
+            const spent = historyIndex <= 0;
+            undo.classList.toggle("is-spent", spent);
+            undo.setAttribute("aria-disabled", String(spent));
         }
 
         let activeDrawingTouchId = null;
@@ -6985,7 +7013,184 @@ document.addEventListener("DOMContentLoaded", async function() {
             canvas.addEventListener("touchcancel", stopDrawing);
         }
 
-        document.getElementById("undo-button")?.addEventListener("click", () => {
+        // ===== Doodle tools: undo (hold to clear), two inks, any colour, pen size =====
+        const undoButton = document.getElementById("undo-button");
+        const brushControl = document.getElementById("brush-size");
+        const doodleTools = document.querySelector(".doodle-tools");
+        const presetDots = Array.from(document.querySelectorAll(".doodle-dot"));
+        const ownButton = document.getElementById("doodle-own");
+        const palette = document.getElementById("doodle-palette");
+        const hueStrip = palette?.querySelector('[data-strip="hue"]');
+        const shadeStrip = palette?.querySelector('[data-strip="shade"]');
+        const HOLD_TO_CLEAR_MS = 650;
+        const presetColours = presetDots.map(dot => dot.dataset.colour.toLowerCase());
+        currentColor = presetColours[0] || currentColor;
+        brushSize = Number(brushControl?.value) || brushSize;
+        let ownHue = 330;
+        let ownShade = 0.5;
+        let ownColour = "";
+        let undoHoldTimer = 0;
+        let undoHoldCleared = false;
+
+        const clamp01 = value => Math.min(1, Math.max(0, value));
+        const shadeLightness = shade => 10 + shade * 78;
+
+        function hslToHex(h, s, l) {
+            s /= 100;
+            l /= 100;
+            const k = n => (n + h / 30) % 12;
+            const a = s * Math.min(l, 1 - l);
+            const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+            return "#" + [f(0), f(8), f(4)]
+                .map(x => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
+        }
+
+        function hexToHueShade(hex) {
+            const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+            const max = Math.max(r, g, b);
+            const min = Math.min(r, g, b);
+            const l = (max + min) / 2;
+            let h = 0;
+            if (max !== min) {
+                const d = max - min;
+                if (max === r) h = ((g - b) / d) % 6;
+                else if (max === g) h = (b - r) / d + 2;
+                else h = (r - g) / d + 4;
+                h = (h * 60 + 360) % 360;
+            }
+            return { hue: Math.round(h), shade: clamp01((l * 100 - 10) / 78) };
+        }
+
+        function syncDoodleTools() {
+            const colour = currentColor.toLowerCase();
+            const ownOn = !presetColours.includes(colour);
+            doodleTools?.style.setProperty("--ink", currentColor);
+            presetDots.forEach(dot => {
+                const on = dot.dataset.colour.toLowerCase() === colour;
+                dot.classList.toggle("is-on", on);
+                dot.setAttribute("aria-pressed", String(on));
+            });
+            if (ownButton) {
+                ownButton.classList.toggle("is-set", Boolean(ownColour));
+                ownButton.classList.toggle("is-on", ownOn);
+                if (ownColour) ownButton.style.setProperty("--own", ownColour);
+            }
+            if (palette) {
+                palette.style.setProperty("--own-hue", String(ownHue));
+                hueStrip?.style.setProperty("--at", String(ownHue / 360));
+                hueStrip?.style.setProperty("--knob", `hsl(${ownHue}, 85%, 55%)`);
+                hueStrip?.setAttribute("aria-valuenow", String(ownHue));
+                shadeStrip?.style.setProperty("--at", String(ownShade));
+                shadeStrip?.style.setProperty("--knob", hslToHex(ownHue, 85, shadeLightness(ownShade)));
+                shadeStrip?.setAttribute("aria-valuenow", String(Math.round(ownShade * 100)));
+            }
+            if (brushControl) brushControl.value = String(brushSize);
+            updateUndoState();
+        }
+
+        function isPaletteOpen() {
+            return Boolean(palette?.classList.contains("is-open"));
+        }
+
+        function setPaletteOpen(open) {
+            if (!palette || !ownButton) return;
+            palette.classList.toggle("is-open", open);
+            ownButton.setAttribute("aria-expanded", String(open));
+        }
+
+        function useOwnColour() {
+            ownColour = hslToHex(ownHue, 85, shadeLightness(ownShade));
+            currentColor = ownColour;
+            persistDrawingDraft();
+            syncDoodleTools();
+        }
+
+        function adoptColour(colour) {
+            currentColor = colour.toLowerCase();
+            if (!presetColours.includes(currentColor)) {
+                ownColour = currentColor;
+                ({ hue: ownHue, shade: ownShade } = hexToHueShade(currentColor));
+            }
+        }
+
+        presetDots.forEach(dot => dot.addEventListener("click", () => {
+            setPaletteOpen(false);
+            currentColor = dot.dataset.colour.toLowerCase();
+            persistDrawingDraft();
+            syncDoodleTools();
+        }));
+
+        // + opens the colour strips; pressing it again hides them.
+        ownButton?.addEventListener("click", () => {
+            if (isPaletteOpen()) {
+                setPaletteOpen(false);
+                return;
+            }
+            setPaletteOpen(true);
+            if (ownColour) {
+                currentColor = ownColour;
+                persistDrawingDraft();
+                syncDoodleTools();
+            }
+        });
+
+        function bindColourStrip(strip, apply, step) {
+            if (!strip) return;
+            const pick = e => {
+                const rect = strip.getBoundingClientRect();
+                if (!rect.width) return;
+                apply(clamp01((e.clientX - rect.left) / rect.width));
+                useOwnColour();
+            };
+            strip.addEventListener("pointerdown", e => {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                try { strip.setPointerCapture(e.pointerId); } catch (error) {}
+                pick(e);
+            });
+            strip.addEventListener("pointermove", e => {
+                if (strip.hasPointerCapture?.(e.pointerId)) pick(e);
+            });
+            strip.addEventListener("keydown", e => {
+                const delta = { ArrowLeft: -step, ArrowDown: -step, ArrowRight: step, ArrowUp: step }[e.key];
+                if (delta === undefined) return;
+                e.preventDefault();
+                apply(null, delta);
+                useOwnColour();
+            });
+        }
+
+        bindColourStrip(hueStrip, (at, delta) => {
+            ownHue = Math.round(at === null ? (ownHue + delta * 360 + 360) % 360 : at * 360);
+        }, 0.03);
+        bindColourStrip(shadeStrip, (at, delta) => {
+            ownShade = at === null ? clamp01(ownShade + delta) : at;
+        }, 0.05);
+
+        // Tapping anywhere else (the note, the ? tab, the wall) hides the strips.
+        document.addEventListener("pointerdown", e => {
+            if (!isPaletteOpen() || palette.contains(e.target) || ownButton.contains(e.target)) return;
+            setPaletteOpen(false);
+        }, true);
+        document.addEventListener("keydown", e => {
+            if (e.key === "Escape" && isPaletteOpen()) {
+                setPaletteOpen(false);
+                ownButton.focus();
+            }
+        });
+        const drawingWidgetEl = document.getElementById("drawing-widget");
+        if (drawingWidgetEl && palette) {
+            new MutationObserver(() => {
+                if (!drawingWidgetEl.classList.contains("active")) setPaletteOpen(false);
+            }).observe(drawingWidgetEl, { attributes: true, attributeFilter: ["class"] });
+        }
+
+        brushControl?.addEventListener("input", e => {
+            brushSize = Math.min(20, Math.max(2, Number(e.target.value) || 6));
+            persistDrawingDraft();
+        });
+
+        function undoLastStroke() {
             if (historyIndex > 0 && !isDrawing) {
                 historyIndex--;
                 drawingRevision += 1;
@@ -6993,55 +7198,63 @@ document.addEventListener("DOMContentLoaded", async function() {
                 // after another stroke and lose the intended undo operation.
                 ctx.putImageData(drawingHistory[historyIndex], 0, 0);
                 persistDrawingDraft();
+                updateUndoState();
             }
-        });
-
-        document.getElementById("brush-size")?.addEventListener("input", e => {
-            brushSize = Number(e.target.value);
-            persistDrawingDraft();
-        });
-
-        // Fixed color picker - works on both desktop and mobile
-        const colorPicker = document.getElementById("color-picker");
-        if (colorPicker) {
-            colorPicker.addEventListener("change", function(e) {
-                currentColor = e.target.value;
-                persistDrawingDraft();
-            });
-
-            colorPicker.addEventListener("input", function(e) {
-                currentColor = e.target.value;
-                persistDrawingDraft();
-            });
-
-            // For mobile devices, ensure the color picker opens properly
-            colorPicker.addEventListener("click", function(e) {
-                // Force the color picker to open on mobile
-                this.focus();
-            });
-
-            // Prevent any parent element clicks from interfering
-            colorPicker.addEventListener("touchstart", function(e) {
-                e.stopPropagation();
-            });
-
-            colorPicker.addEventListener("touchend", function(e) {
-                e.stopPropagation();
-                // Small delay to ensure mobile color picker opens
-                setTimeout(() => {
-                    this.click();
-                }, 10);
-            });
         }
 
-        document.getElementById("clear-canvas")?.addEventListener("click", () => {
+        function canvasIsBlank() {
+            const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            for (let i = 0; i < data.length; i += 4) {
+                if (data[i] !== 255 || data[i + 1] !== 255 || data[i + 2] !== 255) return false;
+            }
+            return true;
+        }
+
+        // Clearing is a normal step, so undo brings the drawing back.
+        function clearDrawing() {
             finishActiveStroke();
             drawingRestorePending = false;
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.fillStyle = "#ffffff";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             saveState();
-        });
+        }
+
+        function cancelUndoHold() {
+            window.clearTimeout(undoHoldTimer);
+            undoHoldTimer = 0;
+            undoButton?.classList.remove("is-holding");
+        }
+
+        if (undoButton) {
+            undoButton.addEventListener("pointerdown", e => {
+                if (e.button !== 0) return;
+                cancelUndoHold();
+                undoHoldCleared = false;
+                if (isDrawing || canvasIsBlank()) return;
+                undoButton.classList.add("is-holding");
+                undoHoldTimer = window.setTimeout(() => {
+                    undoHoldTimer = 0;
+                    undoButton.classList.remove("is-holding");
+                    undoHoldCleared = true;
+                    clearDrawing();
+                }, HOLD_TO_CLEAR_MS);
+            });
+            undoButton.addEventListener("pointerup", () => {
+                cancelUndoHold();
+                // The click that follows a finished hold must not also undo the clear.
+                if (undoHoldCleared) window.setTimeout(() => { undoHoldCleared = false; }, 400);
+            });
+            undoButton.addEventListener("pointerleave", cancelUndoHold);
+            undoButton.addEventListener("pointercancel", cancelUndoHold);
+            undoButton.addEventListener("contextmenu", e => e.preventDefault());
+            undoButton.addEventListener("click", () => {
+                if (undoHoldCleared) {
+                    undoHoldCleared = false;
+                    return;
+                }
+                undoLastStroke();
+            });
+        }
 
         function getDrawingQualityError() {
             const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -7146,6 +7359,7 @@ document.addEventListener("DOMContentLoaded", async function() {
 
         initCanvas();
         setupEventListeners();
+        syncDoodleTools();
         if (drawingRestorePending) {
             const revision = drawingRevision;
             const restored = new Image();
@@ -7153,12 +7367,10 @@ document.addEventListener("DOMContentLoaded", async function() {
                 if (revision !== drawingRevision || isDrawing || !drawingRestorePending) return;
                 drawingRestorePending = false;
                 ctx.drawImage(restored, 0, 0, canvas.width, canvas.height);
-                if (/^#[0-9a-f]{6}$/i.test(storedDrawing.color || '')) currentColor = storedDrawing.color;
-                brushSize = Math.min(20, Math.max(1, Number(storedDrawing.size) || 5));
-                if (colorPicker) colorPicker.value = currentColor;
-                const brushControl = document.getElementById('brush-size');
-                if (brushControl) brushControl.value = String(brushSize);
+                if (/^#[0-9a-f]{6}$/i.test(storedDrawing.color || '')) adoptColour(storedDrawing.color);
+                brushSize = Math.min(20, Math.max(2, Number(storedDrawing.size) || 6));
                 resetCanvasHistory();
+                syncDoodleTools();
             };
             restored.src = storedDrawing.image;
         }

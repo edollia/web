@@ -112,10 +112,10 @@
     }
     </script>
 
-    <meta name="doll-build" content="2026.12.02.8">
+    <meta name="doll-build" content="2026.12.06.3">
     <link rel="stylesheet" href="paw-loader.css?v=2026.10.12.1">
-    <link rel="stylesheet" href="styles.css?v=13.87&r=2026.12.02.8">
-    <link rel="stylesheet" href="solana-receive.css?v=5&r=2026.12.02.8">
+    <link rel="stylesheet" href="styles.css?v=13.96&r=2026.12.06.3">
+    <link rel="stylesheet" href="solana-receive.css?v=5&r=2026.12.06.3">
 </head>
 <body>
     <!-- Fixed edge colors let iOS Safari continue the page behind its controls. -->
@@ -417,30 +417,37 @@
 
                     <div class="community-composer-slot">
                 <div id="ask-form-container" class="ask-form-container">
-                    <span class="ask-deco ask-sparkle-left" aria-hidden="true">✧</span>
-                    <span class="ask-deco ask-sparkle-right" aria-hidden="true">✧</span>
-                    <span class="ask-deco ask-heart-right" aria-hidden="true">♡</span>
-                    <textarea id="ask-textarea" maxlength="200" placeholder="Ask away :0" aria-label="Your question"></textarea>
+                    <div class="ask-paper">
+                        <textarea id="ask-textarea" maxlength="200" placeholder="Ask away :0" aria-label="Your question"></textarea>
+                    </div>
                     <span id="ask-handle-reminder" class="ask-handle-reminder" role="status" aria-live="polite" aria-hidden="true">psst… maybe leave your @? ♡</span>
                     <div class="ask-footer">
                         <span id="char-count">0/200</span>
                         <button id="send-question" class="send-button">Send anonymously</button>
                     </div>
-                    <img data-question-src="site-images/question-bunny.png" alt="" class="ask-corner-mascot" aria-hidden="true" width="280" height="186">
                 </div>
                 
                 <!-- Drawing Widget -->
                 <div class="drawing-widget" id="drawing-widget">
                     <div class="canvas-container">
-                        <div class="drawing-controls">
-                            <button id="undo-button" title="Undo last action" aria-label="Undo last action">↻</button>
-                            <button id="clear-canvas" title="Clear drawing" aria-label="Clear drawing">✖</button>
-                            <input type="range" id="brush-size" min="1" max="20" value="5" title="Brush size">
-                            <!-- Fixed Color Picker for Mobile -->
-                            <input type="color" id="color-picker" value="#000000" title="Color picker">
+                        <div class="doodle-sheet">
+                            <canvas id="drawing-canvas" width="330" height="230"></canvas>
                         </div>
-
-                        <canvas id="drawing-canvas" width="330" height="230"></canvas>
+                        <div class="doodle-tools">
+                            <button type="button" id="undo-button" title="Undo (hold to clear)" aria-label="Undo, hold to clear"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 7 4.5 11.5 9 16M5 11.5h9.5a5 5 0 0 1 0 10H12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                            <span class="doodle-sep" aria-hidden="true"></span>
+                            <span class="doodle-colours" role="group" aria-label="Pen colour">
+                                <button type="button" class="doodle-dot" data-colour="#4a3a42" style="--dot: #4a3a42" aria-label="Dark ink" aria-pressed="true"></button>
+                                <button type="button" class="doodle-dot" data-colour="#ff8dc4" style="--dot: #ff8dc4" aria-label="Pink" aria-pressed="false"></button>
+                                <button type="button" class="doodle-own" id="doodle-own" aria-label="Any colour" aria-expanded="false" aria-controls="doodle-palette"></button>
+                            </span>
+                            <span class="doodle-sep" aria-hidden="true"></span>
+                            <input type="range" id="brush-size" min="2" max="20" value="6" aria-label="Pen size">
+                            <div class="doodle-palette" id="doodle-palette" role="group" aria-label="Pick any colour">
+                                <div class="doodle-strip doodle-hue" data-strip="hue" role="slider" tabindex="0" aria-label="Colour" aria-valuemin="0" aria-valuemax="360" aria-valuenow="330"><span class="doodle-strip-knob"></span></div>
+                                <div class="doodle-strip doodle-shade" data-strip="shade" role="slider" tabindex="0" aria-label="Dark to light" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="doodle-strip-knob"></span></div>
+                            </div>
+                        </div>
                         <button id="send-drawing" class="send-button">Send anonymously</button>
                     </div>
                 </div>
@@ -528,13 +535,13 @@
     <script src="throne-overlay-widget.js?v=4.1&r=2026.11.13.v2.2"></script>
     <script src="wishlist-fallback.js?v=1&r=2026.07.29.7"></script>
     <script src="throne-mockup-widget.js?v=86&r=2026.12.02.4"></script>
-    <script src="kofi-overlay-widget.js?v=5.23&r=2026.12.02.8"></script>
+    <script src="kofi-overlay-widget.js?v=5.23&r=2026.12.06.3"></script>
     <script src="links-tail-idle.js?v=4&r=2026.10.17.2"></script>
     <script src="social-card-titles.js?v=1&r=2026.11.14.2"></script>
     <script src="solana-config.js?v=1"></script>
     <script src="vendor/qrcode.js?v=1"></script>
     <script src="solana-receive-widget.js?v=4"></script>
-    <script src="script.js?v=10.156&r=2026.12.02.8"></script>
+    <script src="script.js?v=10.164&r=2026.12.06.3"></script>
     
     <!-- GoatCounter Analytics -->
     <script data-goatcounter="https://dollia.goatcounter.com/count"
